@@ -1,0 +1,630 @@
+<main
+  class="benefit-trends-page"
+  [class.presentation-trends]="presentationMode()"
+  [class.capture-trends]="captureMode()"
+>
+  @if (!presentationMode()) {
+    <section class="trends-header">
+      <div class="header-copy">
+        <p class="eyebrow">KPI / Metric movement</p>
+        <h1>Metric Trends</h1>
+        <p class="story-question">What outcomes are improving over time?</p>
+        <p class="subtitle">
+          Read source-owned operational metric movement through the Value Items, Initiatives, and
+          Programs associated with each KPI / Metric.
+        </p>
+      </div>
+      @if (!cleanMode()) {
+        <div class="header-actions">
+          <button type="button" routerLink="/presentation/benefits/trends">Present</button>
+          <button type="button" routerLink="/capture/benefits/trends">Clean Capture</button>
+        </div>
+      }
+    </section>
+
+    @if (!cleanMode()) {
+      <nav class="benefit-story-nav" aria-label="Executive benefit story navigation">
+        <a routerLink="/benefits">Metrics Summary</a>
+        <a routerLink="/benefits/trends" class="active" aria-current="page">Metric Trends</a>
+        <a routerLink="/outcome-mapping">Briefing Readiness</a>
+      </nav>
+    }
+  }
+
+  @if (loading()) {
+    <section class="trend-loading" aria-label="Loading Metric Trends">
+      <div></div>
+      <div></div>
+      <div></div>
+    </section>
+  } @else if (error()) {
+    <section class="trend-empty">
+      <h2>Metric movement support is unavailable</h2>
+      <p>{{ error() }}</p>
+      @if (!cleanMode()) {
+        <button type="button" (click)="load()">Refresh metric trends</button>
+      }
+    </section>
+  } @else if (summary()) {
+    @if (presentationMode()) {
+      <section class="presentation-title">
+        <p class="eyebrow">KPI / Metric movement</p>
+        <h1>Metric Trends</h1>
+        <p class="story-question">What outcomes are improving over time?</p>
+        <p>
+          Forecast paths stay separate from actual / observed movement. Roadmap value associated
+          with each signal is shown without claiming direct causation.
+        </p>
+      </section>
+    }
+
+    <section class="command-strip" aria-label="Metric trend command strip">
+      @for (card of commandCards(); track card.label) {
+        <article [ngClass]="card.tone">
+          <span>{{ card.label }}</span>
+          <strong>{{ card.value }}</strong>
+          <p>{{ card.caption }}</p>
+          <small>{{ card.support }}</small>
+        </article>
+      }
+    </section>
+
+    @if (!cleanMode()) {
+      <details class="trend-support-disclosure" aria-label="Backstage metric trend coverage">
+        <summary>Backstage trend coverage</summary>
+        <section
+          class="command-strip trend-coverage-strip"
+          aria-label="Metric trend coverage by value category and operational measure"
+        >
+          <article>
+            <div>
+              <span>Value categories represented</span>
+              <strong>Where the value items show up</strong>
+            </div>
+            <div class="coverage-list">
+              @for (item of categoryCoverageCards(); track item.id) {
+                <p>
+                  <b>{{ item.label }}</b>
+                  <small>{{ coverageMarkerLabel(item) }} / {{ coverageReadinessLabel(item) }}</small>
+                </p>
+              } @empty {
+                <p>
+                  <b>Category context pending</b>
+                  <small>Trend categories appear when value items carry taxonomy context.</small>
+                </p>
+              }
+            </div>
+          </article>
+          <article>
+            <div>
+              <span>Operational measures represented</span>
+              <strong>How movement is being tested</strong>
+            </div>
+            <div class="coverage-list">
+              @for (item of measureCoverageCards(); track item.id) {
+                <p>
+                  <b>{{ item.label }}</b>
+                  <small>{{ coverageMarkerLabel(item) }} / {{ coverageReadinessLabel(item) }}</small>
+                </p>
+              } @empty {
+                <p>
+                  <b>Measure context pending</b>
+                  <small
+                    >Measure rollups appear when value items carry KPI or indicator context.</small
+                  >
+                </p>
+              }
+            </div>
+          </article>
+        </section>
+      </details>
+    }
+
+    @if (!cleanMode()) {
+    <section class="trend-control-panel" aria-label="Metric trend review controls">
+        <div class="trend-search-field">
+          <label for="benefit-trend-search">Search</label>
+          <div class="search-input-shell">
+            <input
+              id="benefit-trend-search"
+              type="search"
+              [value]="searchTerm()"
+              (input)="setSearchTerm($event)"
+              placeholder="Search KPI / Metric, Program, Value Item, or source proof."
+              aria-label="Search KPI / Metric, Program, Value Item, or source proof"
+            />
+            @if (searchTerm().trim()) {
+              <button type="button" class="clear-search" (click)="clearSearch()">Clear</button>
+            }
+          </div>
+        </div>
+
+        <details class="trend-refine-menu" aria-label="Metric trend refinement controls">
+          <summary>Refine view</summary>
+          <div class="trend-refine-grid">
+            <label class="trend-sort-field" for="benefit-trend-sort">
+              <span>Priority</span>
+              <select
+                id="benefit-trend-sort"
+                [value]="activeSort()"
+                (change)="setSortFromEvent($event)"
+              >
+                @for (option of sortOptions(); track option.id) {
+                  <option [value]="option.id">{{ option.label }}</option>
+                }
+              </select>
+            </label>
+
+            <div class="trend-view-toggle" role="group" aria-label="Metric trend view mode">
+              @for (option of viewOptions(); track option.id) {
+                <button
+                  type="button"
+                  [class.active]="viewMode() === option.id"
+                  [attr.aria-pressed]="viewMode() === option.id"
+                  (click)="setViewMode(option.id)"
+                >
+                  {{ option.label }}
+                </button>
+              }
+            </div>
+
+            <section class="trend-filter-row" aria-label="Metric trend status filters">
+              @for (chip of filterChips(); track chip.id) {
+                <button
+                  type="button"
+                  [class.active]="activeFilter() === chip.id"
+                  [attr.aria-pressed]="activeFilter() === chip.id"
+                  (click)="setFilter(chip.id)"
+                >
+                  <span>{{ chip.label }}</span>
+                  <strong>{{ chip.count }}</strong>
+                </button>
+              }
+            </section>
+
+            @if (hasActiveControls()) {
+              <button type="button" class="reset-controls" (click)="resetControls()">
+                Reset view
+              </button>
+            }
+          </div>
+        </details>
+      </section>
+    }
+
+    <section class="trend-story-note" aria-label="Benefit realization trend note">
+      <div>
+        <p class="eyebrow">Portfolio &gt; Program &gt; Initiative &gt; Value Item &gt; KPI / Metric</p>
+        <h2>Outcome movement tied to roadmap value without turning into BI</h2>
+      </div>
+      <p>
+        Actual / observed points and forecast points stay visually separate. Roadmap value
+        associated with this signal appears as Value Item markers. Forecast influence, not confirmed
+        causation. Source-owned operational metric.
+      </p>
+    </section>
+
+    <ng-template #trendCard let-series="series">
+      <div class="trend-card-frame" [class.attention-card-frame]="viewMode() === 'attention'">
+        @if (viewMode() === 'attention') {
+          <div class="attention-cue">
+            <span>Executive attention</span>
+            <strong>{{ attentionReason(series) }}</strong>
+          </div>
+        }
+        <article class="trend-card" [ngClass]="series.readiness">
+          <header class="trend-card-header">
+            <div class="trend-title-stack">
+              <div class="metric-kicker trend-kicker-row">
+                <span>{{ businessAreaLabel(series) }}</span>
+                <span>KPI / Metric</span>
+              </div>
+              <h3>
+                @for (segment of highlightTrendText(series.metricLabel); track $index) {
+                  @if (segment.match) {
+                    <mark>{{ segment.text }}</mark>
+                  } @else {
+                    {{ segment.text }}
+                  }
+                }
+              </h3>
+              <span>Program: {{ series.programName }}</span>
+              <span>{{ initiativeContextLabel(series) }}</span>
+              <p>{{ trendInterpretation(series) }}</p>
+            </div>
+            <div class="variance-block" [ngClass]="series.readiness">
+              <span>Executive status</span>
+              <strong class="executive-status" [ngClass]="executiveStatusClass(series)">
+                {{ executiveStatusLabel(series) }}
+              </strong>
+              <small>{{ series.varianceLabel }}</small>
+            </div>
+          </header>
+
+          <div class="trend-status-strip" aria-label="KPI / Metric movement summary">
+            <div>
+              <span>KPI / Metric</span>
+              <strong>{{ kpiMetricLabel(series) }}</strong>
+            </div>
+            <div>
+              <span>Business area</span>
+              <strong>{{ businessAreaLabel(series) }}</strong>
+            </div>
+            <div>
+              <span>Movement</span>
+              <strong>{{ movementSummary(series) }}</strong>
+            </div>
+          </div>
+
+          <div class="trend-caveat-row" aria-label="Metric source and roadmap association">
+            <span>Source-owned operational metric</span>
+            <span>Roadmap value associated with this signal</span>
+            <span>Forecast influence, not confirmed causation</span>
+            <small>{{ sourceCaveat(series) }}</small>
+          </div>
+
+          @if (!cleanMode()) {
+            <nav class="series-link-row" aria-label="Program and Initiative links">
+              <a
+                [routerLink]="['/programs', series.programId]"
+                [queryParams]="seriesProofTrailQuery(series)"
+                fragment="trend-source"
+              >
+                Program detail
+              </a>
+              <a routerLink="/initiatives" [queryParams]="seriesInitiativeQuery(series)">
+                Initiative view
+              </a>
+              <a routerLink="/value-stories" [queryParams]="seriesValueItemsQuery(series)">
+                Value Items
+              </a>
+              <a routerLink="/timeline" [queryParams]="seriesTimelineQuery(series)">
+                Timeline value view
+              </a>
+            </nav>
+          } @else {
+            <div class="series-link-row static-links" aria-label="Program and Initiative context">
+              <span>Program: {{ series.programName }}</span>
+              <span>{{ series.initiativeIds.length }} linked initiative{{ series.initiativeIds.length === 1 ? '' : 's' }}</span>
+              <span>{{ valuePointSummary(series) }}</span>
+            </div>
+          }
+
+          <div class="trend-chart-shell">
+            <div class="chart-meta-row">
+              <span class="legend forecast">Forecast path</span>
+              <span class="legend actual" [class.pending]="!hasActualLine(series)">
+                Actual / observed path
+              </span>
+              <span class="unit-chip">Unit: {{ unitLabel(series) }}</span>
+            </div>
+            <div
+              class="trend-chart"
+              aria-label="Forecast vs actual trend for {{ series.metricLabel }}"
+            >
+              <svg
+                viewBox="0 0 640 210"
+                preserveAspectRatio="none"
+                role="img"
+                [attr.aria-labelledby]="
+                  trendChartTitleId(series) + ' ' + trendChartDescriptionId(series)
+                "
+              >
+                <title [attr.id]="trendChartTitleId(series)">
+                  {{ trendChartAccessibleTitle(series) }}
+                </title>
+                <desc [attr.id]="trendChartDescriptionId(series)">
+                  {{ trendChartAccessibleDescription(series) }}
+                </desc>
+                <path class="grid-line" d="M 40 40 L 610 40"></path>
+                <path class="grid-line" d="M 40 106 L 610 106"></path>
+                <path class="grid-line" d="M 40 172 L 610 172"></path>
+                <path class="axis-line" d="M 40 172 L 610 172"></path>
+                <path class="trend-line forecast-line" [attr.d]="forecastPath(series)"></path>
+                <text
+                  class="line-label forecast-label"
+                  [attr.x]="forecastLineLabelX(series)"
+                  [attr.y]="forecastLineLabelY(series)"
+                >
+                  Forecast path
+                </text>
+                @if (hasActualLine(series)) {
+                  <path class="trend-line actual-line" [attr.d]="actualPath(series)"></path>
+                  <text
+                    class="line-label actual-label"
+                    [attr.x]="actualLineLabelX(series)"
+                    [attr.y]="actualLineLabelY(series)"
+                  >
+                    Actual / observed path
+                  </text>
+                }
+              </svg>
+
+              @if (!hasActualLine(series)) {
+                <div class="actual-pending-callout">
+                  <strong>Upcoming</strong>
+                  <span>Actual / observed movement is not available yet.</span>
+                </div>
+              }
+
+              @for (
+                point of series.points;
+                track point.date + point.label;
+                let pointIndex = $index
+              ) {
+                @if (cleanMode()) {
+                  <span
+                    class="chart-marker"
+                    [ngClass]="[
+                      point.readiness,
+                      point.actualValue === undefined ? 'forecast-marker' : 'actual-marker',
+                    ]"
+                    [style.left.%]="markerLeft(series, pointIndex)"
+                    [style.top.%]="markerTop(series, point)"
+                    [attr.aria-label]="markerLabel(point)"
+                  >
+                    <span></span>
+                  </span>
+                } @else {
+                  <a
+                    class="chart-marker"
+                    [ngClass]="[
+                      point.readiness,
+                      point.actualValue === undefined ? 'forecast-marker' : 'actual-marker',
+                    ]"
+                    [routerLink]="['/programs', series.programId]"
+                    [queryParams]="pointQuery(point)"
+                    fragment="trend-source"
+                    [style.left.%]="markerLeft(series, pointIndex)"
+                    [style.top.%]="markerTop(series, point)"
+                    [attr.aria-label]="markerLabel(point)"
+                  >
+                    <span></span>
+                  </a>
+                }
+              }
+            </div>
+            <div class="chart-annotation-row" aria-label="Value Item annotations on this chart">
+              <span>{{ actualMarkerSummary(series) }}</span>
+              <span>{{ forecastMarkerSummary(series) }}</span>
+              <span>{{ initiativeContextLabel(series) }}</span>
+            </div>
+          </div>
+
+          <div class="trend-proof-row">
+            <div>
+              <span>Recent Value Items</span>
+              <strong>{{ recentValuePoints(series).length || 'None yet' }}</strong>
+              <p>
+                Roadmap value associated with this signal and tied to actual / observed movement.
+              </p>
+            </div>
+            <div>
+              <span>Upcoming Value Items</span>
+              <strong>{{ upcomingValuePoints(series).length || 'None in this view' }}</strong>
+              <p>Forecast influence, not confirmed causation.</p>
+            </div>
+          </div>
+
+          <section
+            class="value-marker-section"
+            aria-label="Roadmap value associated with this metric signal"
+          >
+            <div class="section-label-row">
+              <span>Roadmap value associated with this signal</span>
+              <strong>{{ valuePointSummary(series) }}</strong>
+            </div>
+            <div class="value-marker-list">
+              @for (point of series.points; track point.date + point.label) {
+                @if (cleanMode()) {
+                  <article
+                    class="value-marker-static"
+                    [ngClass]="[
+                      point.readiness,
+                      point.actualValue === undefined ? 'forecast-marker' : 'actual-marker',
+                    ]"
+                  >
+                    <span>{{ point.period }}</span>
+                    <strong>
+                      @for (segment of highlightTrendText(point.label); track $index) {
+                        @if (segment.match) {
+                          <mark>{{ segment.text }}</mark>
+                        } @else {
+                          {{ segment.text }}
+                        }
+                      }
+                    </strong>
+                    <small>{{ valuePointStateLabel(point) }}</small>
+                    <em>{{ valuePointValueLabel(point) }}</em>
+                    <p>
+                      {{ pointAssociationLabel(series, point) }} /
+                      {{ pointPathLabel(point) }} /
+                      {{ pointCaveatLabel(point) }}
+                    </p>
+                  </article>
+                } @else {
+                  <a
+                    [routerLink]="['/programs', series.programId]"
+                    [queryParams]="pointQuery(point)"
+                    fragment="trend-source"
+                    [ngClass]="[
+                      point.readiness,
+                      point.actualValue === undefined ? 'forecast-marker' : 'actual-marker',
+                    ]"
+                  >
+                    <span>{{ point.period }}</span>
+                    <strong>
+                      @for (segment of highlightTrendText(point.label); track $index) {
+                        @if (segment.match) {
+                          <mark>{{ segment.text }}</mark>
+                        } @else {
+                          {{ segment.text }}
+                        }
+                      }
+                    </strong>
+                    <small>{{ valuePointStateLabel(point) }}</small>
+                    <em>{{ valuePointValueLabel(point) }}</em>
+                    <p>
+                      {{ pointAssociationLabel(series, point) }} /
+                      {{ pointPathLabel(point) }} /
+                      {{ pointCaveatLabel(point) }}
+                    </p>
+                  </a>
+                }
+              }
+            </div>
+          </section>
+
+          @if (!cleanMode()) {
+            <details class="trend-backstage-details" aria-label="Metric trend source proof support">
+              <summary>Source proof and validation support</summary>
+              <section class="trust-summary" aria-label="Metric trend source trust">
+                <div>
+                  <span>Briefing support</span>
+                  <strong>{{ trustLabel(series) }}</strong>
+                  <p>{{ trustReason(series) }}</p>
+                </div>
+                <div class="evidence-source-chips" aria-label="Source proof systems">
+                  @for (source of evidenceSourceChips(series); track source) {
+                    <span>{{ source }}</span>
+                  }
+                  <small>{{ lastEvidenceLabel(series) }}</small>
+                </div>
+              </section>
+
+              <section class="operating-readout" aria-label="Operating review readout">
+                <div>
+                  <span>Behind / ahead reason</span>
+                  <strong>{{ varianceExplanation(series) }}</strong>
+                </div>
+                <div>
+                  <span>Decision implication</span>
+                  <strong>{{ decisionImplication(series) }}</strong>
+                </div>
+                <div>
+                  <span>Next validation step</span>
+                  <strong>{{ nextProofStep(series) }}</strong>
+                </div>
+              </section>
+
+              <div class="trend-proof-row">
+                <div>
+                  <span>Value marker support</span>
+                  <strong>{{ proofMarkerSummary(series) }}</strong>
+                  <p>Working links retain the detailed support path for contributors and reviewers.</p>
+                </div>
+                <div>
+                  <span>Briefing posture</span>
+                  <strong>{{ evidenceLabel(series) }}</strong>
+                  <p>{{ evidenceNarrative(series) }}</p>
+                </div>
+              </div>
+            </details>
+          }
+
+          @if (!cleanMode()) {
+            <footer>
+              <a
+                [routerLink]="['/programs', series.programId]"
+                [queryParams]="seriesProofTrailQuery(series)"
+                fragment="trend-source"
+              >
+                Open value support
+              </a>
+              <a routerLink="/outcome-mapping" [queryParams]="seriesBriefingReadinessQuery(series)">
+                Briefing Readiness
+              </a>
+              <a routerLink="/timeline" [queryParams]="seriesTimelineQuery(series)">
+                Timeline value view
+              </a>
+            </footer>
+          }
+        </article>
+      </div>
+    </ng-template>
+
+    @if (viewMode() === 'attention') {
+      <section class="executive-attention" aria-label="Executive attention metric trends">
+        <header class="attention-header">
+          <div>
+            <p class="eyebrow">Executive attention</p>
+            <h2>Metric movement needing leadership read</h2>
+            <p>
+              Below-forecast, upcoming-only, and missing-link metric stories are pulled forward for
+              the next operating review.
+            </p>
+          </div>
+          <div class="attention-rollup" aria-label="Executive attention rollup">
+            @for (item of attentionSummaryCards(); track item.label) {
+              <div [ngClass]="item.tone">
+                <strong>{{ item.value }}</strong>
+                <span>{{ item.label }}</span>
+              </div>
+            }
+          </div>
+        </header>
+
+        @if (attentionSeries().length > 0) {
+          <div class="trend-card-grid attention-grid">
+            @for (series of attentionSeries(); track series.id) {
+              <ng-container
+                [ngTemplateOutlet]="trendCard"
+                [ngTemplateOutletContext]="{ series: series }"
+              ></ng-container>
+            }
+          </div>
+        } @else {
+          <section class="trend-empty">
+            <h2>{{ emptyStateTitle() }}</h2>
+            <p>{{ emptyStateCopy() }}</p>
+            @if (hasActiveControls()) {
+              <button type="button" (click)="resetControls()">Reset view</button>
+            }
+          </section>
+        }
+      </section>
+    } @else {
+      <section class="program-trend-groups" aria-label="Metric trends grouped by program">
+        @for (group of programGroups(); track group.programId) {
+          <section class="program-trend-group">
+            <header class="program-group-header">
+              <div class="program-title-block">
+                <p class="eyebrow">Program metric story</p>
+                <h2>{{ group.programName }}</h2>
+                <p>{{ programStory(group) }}</p>
+              </div>
+              <div class="program-rollup" aria-label="Program trend rollup">
+                @for (item of groupRollup(group); track item.label) {
+                  <div [ngClass]="item.tone">
+                    <strong>{{ item.value }}</strong>
+                    <span>{{ item.label }}</span>
+                  </div>
+                }
+              </div>
+              @if (!cleanMode()) {
+                <a [routerLink]="['/programs', group.programId]">Program detail</a>
+              }
+            </header>
+
+            <div class="trend-card-grid">
+              @for (series of group.series; track series.id) {
+                <ng-container
+                  [ngTemplateOutlet]="trendCard"
+                  [ngTemplateOutletContext]="{ series: series }"
+                ></ng-container>
+              }
+            </div>
+          </section>
+        } @empty {
+          <section class="trend-empty">
+            <h2>{{ emptyStateTitle() }}</h2>
+            <p>{{ emptyStateCopy() }}</p>
+            @if (hasActiveControls()) {
+              <button type="button" (click)="resetControls()">Reset view</button>
+            }
+          </section>
+        }
+      </section>
+    }
+  }
+</main>

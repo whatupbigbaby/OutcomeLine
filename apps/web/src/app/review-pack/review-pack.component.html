@@ -1,0 +1,380 @@
+<main class="page review-pack-page" [class.presentation-review-pack]="presentationMode()">
+  @if (presentationMode()) {
+    @if (savedView(); as view) {
+      <article class="operating-review-deck" aria-label="Manufacturing operating review pack">
+        <header class="deck-cover" id="executive-summary">
+          <div>
+            <p class="eyebrow">Manufacturing operating review pack</p>
+            <h1>{{ view.name }}</h1>
+            <h2>Portfolio value summary</h2>
+            <p>{{ packDescription() }}</p>
+          </div>
+          <div class="deck-section-nav" aria-label="Review pack sections">
+            @for (section of sectionNav; track section.id) {
+              <span>{{ section.label }}</span>
+            }
+          </div>
+          <div class="deck-hierarchy-cue" aria-label="Review pack value hierarchy">
+            <span>Value story hierarchy</span>
+            <strong>{{ reviewHierarchyLabel }}</strong>
+          </div>
+          <div class="deck-meta" aria-label="Review pack metadata">
+            <span>{{ surfaceDisplayLabel(view.surfaceType) }}</span>
+            <span>Generated {{ generatedLabel() }}</span>
+            <span>Review {{ reviewDateLabel() }}</span>
+            <span>Horizon {{ dateRangeLabel() }}</span>
+            <span>{{ programScopeLabel() }}</span>
+          </div>
+          <div class="deck-metric-grid" aria-label="Portfolio value summary signals">
+            @for (card of presentationSummaryCards(); track card.label) {
+              <article [attr.data-tone]="card.tone">
+                <span>{{ card.label }}</span>
+                <strong>{{ card.value }}</strong>
+                <p>{{ card.caption }}</p>
+              </article>
+            }
+          </div>
+          @if (agendaCards()[0]; as section) {
+            <div class="deck-example-grid featured" aria-label="Portfolio value examples">
+              @for (example of section.examples; track example.title) {
+                <article [attr.data-tone]="example.tone">
+                  <span>{{ example.label }}</span>
+                  <strong>{{ example.title }}</strong>
+                  <p>{{ example.detail }}</p>
+                  <small>{{ example.meta }}</small>
+                </article>
+              }
+            </div>
+          }
+          <p class="deck-trust-note">
+            Forecast value, actual / observed metric movement, and missing value links stay
+            visibly separate. OutcomeLine shows briefing readiness and roadmap relationships; source
+            systems remain the measurement record.
+          </p>
+        </header>
+
+        @for (card of agendaCards().slice(1); track card.id) {
+          <section class="review-slide" [id]="card.id" [attr.aria-label]="card.title">
+            <div class="review-slide-copy">
+              <p class="eyebrow">{{ card.step }} / {{ card.eyebrow }}</p>
+              <h2>{{ card.title }}</h2>
+              <p>{{ card.body }}</p>
+            </div>
+            <div class="deck-slide-body">
+              <div class="deck-section-stats" aria-label="Section signals">
+                @for (item of card.meta; track item) {
+                  <span>{{ item }}</span>
+                }
+              </div>
+              <div class="deck-example-grid" aria-label="Curated meeting examples">
+                @for (example of card.examples; track example.title) {
+                  <article [attr.data-tone]="example.tone">
+                    <span>{{ example.label }}</span>
+                    <strong>{{ example.title }}</strong>
+                    <p>{{ example.detail }}</p>
+                    <small>{{ example.meta }}</small>
+                  </article>
+                } @empty {
+                  <article data-tone="neutral">
+                    <span>Review note</span>
+                    <strong>No curated example in this saved scope</strong>
+                    <p>The working review pack keeps drillbacks available for deeper context.</p>
+                    <small>{{ programScopeLabel() }}</small>
+                  </article>
+                }
+              </div>
+            </div>
+          </section>
+        }
+      </article>
+    } @else if (loaded()) {
+      <section class="review-pack-empty">
+        <p class="eyebrow">Review pack unavailable</p>
+        <h1>Saved cadence view not found</h1>
+        <p>The presentation pack link may be stale. Open Timeline and choose a saved cadence view.</p>
+        <a class="primary-action" routerLink="/timeline">Open Timeline</a>
+      </section>
+    } @else {
+      <div class="loading-state">Preparing the operating review pack...</div>
+    }
+  } @else if (savedView(); as view) {
+    <section class="review-pack-hero">
+      <div class="review-pack-hero-copy">
+        <p class="eyebrow">Manufacturing operating review pack</p>
+        <h1>{{ view.name }}</h1>
+        <p class="lede">{{ packDescription() }}</p>
+
+        <div class="review-pack-context" aria-label="Review pack context">
+          <span>{{ surfaceDisplayLabel(view.surfaceType) }}</span>
+          <strong>Generated {{ generatedLabel() }}</strong>
+          <strong>Review date {{ reviewDateLabel() }}</strong>
+          <strong>Horizon {{ dateRangeLabel() }}</strong>
+          <strong>{{ programScopeLabel() }}</strong>
+        </div>
+
+        <div class="review-pack-scope-chips" aria-label="Saved review scope">
+          @for (chip of scopeChips(); track chip) {
+            <span>{{ chip }}</span>
+          }
+        </div>
+      </div>
+
+      <aside class="review-pack-hero-panel" aria-label="Review pack launch context">
+        <div>
+          <span>Included surfaces</span>
+          <strong>{{ includedSurfaceLabel() }}</strong>
+        </div>
+        <div class="review-pack-freshness">
+          <span>Freshness</span>
+          <strong>{{ freshnessCue() }}</strong>
+        </div>
+        <p>
+          Use this as the meeting home. Each action preserves the saved cadence state where the
+          target surface supports it and opens an existing board-ready artifact or workbench.
+        </p>
+        <div class="review-pack-hero-actions">
+          <a
+            class="primary-action"
+            [routerLink]="['/presentation/review-pack', view.id]"
+            [queryParams]="packParams()"
+            >Start Operating Review</a
+          >
+          <a
+            class="secondary-action"
+            [routerLink]="[workingPathFor(packSurface())]"
+            [queryParams]="packParams()"
+            >Working view</a
+          >
+          <button type="button" class="secondary-action" (click)="copyPackLink()">
+            Copy Review Pack Link
+          </button>
+          @if (copyNotice()) {
+            <span>{{ copyNotice() }}</span>
+          }
+        </div>
+      </aside>
+    </section>
+
+    <section class="readiness-legend" aria-label="Operating review readiness legend">
+      @for (item of readinessLegend; track item.label) {
+        <article [attr.data-tone]="item.tone">
+          <span>{{ item.label }}</span>
+          <p>{{ item.detail }}</p>
+        </article>
+      }
+    </section>
+
+    <section class="operating-summary" aria-label="Operating review executive summary">
+      <div class="section-heading">
+        <p class="eyebrow">01 / Portfolio value summary</p>
+        <h2>What changed, what is next, and what needs attention</h2>
+        <p>
+          Counts come from current roadmap, portfolio, metric, and trust-check projections. Forecasts
+          stay separate from delivered value, and saved filters travel with working drillbacks where
+          supported.
+        </p>
+      </div>
+      <div class="summary-grid">
+        @for (card of reviewSummaryCards(); track card.label) {
+          <article [attr.data-tone]="card.tone">
+            <span>{{ card.label }}</span>
+            <strong>{{ card.value }}</strong>
+            <p>{{ card.caption }}</p>
+          </article>
+        }
+      </div>
+    </section>
+
+    <section class="review-pack-agenda" aria-label="Manufacturing operating review sequence">
+      <div class="section-heading">
+        <p class="eyebrow">Meeting sequence</p>
+        <h2>Run the review in six executive-readable steps</h2>
+        <p>
+          Each step shows curated Program, Initiative, Value Item, and KPI / Metric examples first.
+          Drillbacks stay secondary for contributors and briefing owners who need the supporting detail.
+        </p>
+      </div>
+
+      <div class="agenda-grid">
+        @for (card of agendaCards(); track card.id) {
+          <article class="review-artifact-card" [attr.data-tone]="card.tone" [id]="card.id">
+            <div class="agenda-card-header">
+              <span>{{ card.step }}</span>
+              <div>
+                <p class="eyebrow">{{ card.eyebrow }}</p>
+                <h3>{{ card.title }}</h3>
+              </div>
+            </div>
+            <p>{{ card.body }}</p>
+            <div class="review-example-list" aria-label="Curated examples">
+              @for (example of card.examples.slice(0, 2); track example.title) {
+                <div [attr.data-tone]="example.tone">
+                  <span>{{ example.label }}</span>
+                  <strong>{{ example.title }}</strong>
+                  <small>{{ example.meta }}</small>
+                  <p>{{ example.detail }}</p>
+                </div>
+              } @empty {
+                <div data-tone="neutral">
+                  <span>Review note</span>
+                  <strong>No curated example in this saved scope</strong>
+                  <small>{{ programScopeLabel() }}</small>
+                  <p>Open the working drillback for deeper context.</p>
+                </div>
+              }
+            </div>
+            <div class="review-card-meta">
+              @for (item of card.meta; track item) {
+                <span>{{ item }}</span>
+              }
+            </div>
+            <div class="agenda-actions">
+              <a
+                class="primary-action"
+                [routerLink]="card.path"
+                [queryParams]="card.queryParams"
+                [fragment]="card.fragment"
+                >{{ card.actionLabel }}</a
+              >
+              @for (link of card.secondary; track link.label) {
+                <a
+                  [routerLink]="link.path"
+                  [queryParams]="link.queryParams"
+                  [fragment]="link.fragment"
+                  >{{ link.label }}</a
+                >
+              }
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+
+    <section class="initiative-packet-panel" aria-label="Program and Initiative support detail">
+      <div class="section-heading initiative-packet-heading">
+        <div>
+          <p class="eyebrow">Source proof support / {{ initiativePacket().sourceLabel }}</p>
+          <h2>Program and Initiative support detail</h2>
+          <p>
+            {{ initiativePacket().lensLabel }} / {{ initiativePacket().scopeLabel }}. This packet
+            keeps release readiness, material proof gaps, engineering proof gaps, blocked value,
+            upcoming source support, forecast risk, sponsor decisions, and trust concerns available
+            after the executive sequence is clear.
+          </p>
+        </div>
+        <a
+          class="secondary-action"
+          routerLink="/initiatives"
+          [queryParams]="initiativePacket().catalogQueryParams"
+          >Open Initiative Catalog</a
+        >
+      </div>
+
+      <div class="initiative-packet-metrics" aria-label="Initiative packet readiness metrics">
+        @for (metric of initiativePacket().metrics; track metric.label) {
+          <article [attr.data-tone]="metric.tone">
+            <span>{{ metric.label }}</span>
+            <strong>{{ metric.value }}</strong>
+            <p>{{ metric.detail }}</p>
+          </article>
+        }
+      </div>
+
+      <details class="initiative-packet-detail">
+        <summary>Open backstage Initiative packet examples</summary>
+        <div class="initiative-packet-sections">
+          @for (section of initiativePacket().sections; track section.label) {
+            <article class="initiative-packet-section" [attr.data-tone]="section.tone">
+              <div class="initiative-section-header">
+                <div>
+                  <span>{{ section.count }}</span>
+                  <h3>{{ section.label }}</h3>
+                </div>
+                <p>{{ section.description }}</p>
+              </div>
+              <div class="initiative-packet-list">
+                @for (item of section.items; track item.id) {
+                  <a
+                    class="initiative-packet-item"
+                    [routerLink]="item.path"
+                    [queryParams]="item.queryParams"
+                    [attr.data-tone]="item.tone"
+                  >
+                    <span>{{ item.label }}</span>
+                    <strong>{{ item.title }}</strong>
+                    <small>{{ item.programName }} / {{ item.businessAreaName }}</small>
+                    <p>{{ item.detail }}</p>
+                    <em>{{ item.nextStep }}</em>
+                  </a>
+                } @empty {
+                  <p class="initiative-packet-empty">
+                    No matching initiative story in this saved review scope.
+                  </p>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      </details>
+    </section>
+
+    <div class="review-pack-secondary-grid">
+      <section class="governance-readiness-panel" aria-label="Briefing Readiness summary">
+        <div class="section-heading">
+          <p class="eyebrow">Briefing readiness</p>
+          <h2>Trust check drillback</h2>
+          <p>
+            Briefing Readiness remains the deeper trust-check drillback. It supports the executive
+            story without replacing the meeting sequence as the front door.
+          </p>
+        </div>
+        <div class="summary-grid compact">
+          @for (card of governanceCards(); track card.label) {
+            <article [attr.data-tone]="card.tone">
+              <span>{{ card.label }}</span>
+              <strong>{{ card.value }}</strong>
+              <p>{{ card.caption }}</p>
+            </article>
+          }
+        </div>
+      </section>
+
+      <section class="capture-surface-panel" aria-label="Capture-safe artifact views">
+        <div class="section-heading">
+          <p class="eyebrow">Capture-safe artifacts</p>
+          <h2>Clean views for screenshots and print</h2>
+          <p>
+            These routes keep app chrome, edit controls, drawers, utility filters, and hover-only
+            controls out of the artifact canvas.
+          </p>
+        </div>
+        <div class="capture-links">
+          @for (link of captureLinks(); track link.label) {
+            <a [routerLink]="link.path" [queryParams]="link.queryParams">
+              <strong>{{ link.label }}</strong>
+              @if (link.description) {
+                <span>{{ link.description }}</span>
+              }
+            </a>
+          }
+          <a [routerLink]="['/presentation/timeline']" [queryParams]="packParams()"
+            ><strong>Timeline - Print / Save PDF</strong><span>Open the slide artifact in a print-friendly route.</span></a
+          >
+          <button type="button" (click)="copyPresentationLink()">Copy Presentation Link</button>
+        </div>
+      </section>
+    </div>
+  } @else if (loaded()) {
+    <section class="review-pack-empty">
+      <p class="eyebrow">Review pack unavailable</p>
+      <h1>Saved cadence view not found</h1>
+      <p>
+        The review pack link may be stale. Open Timeline and choose a saved cadence view to
+        continue.
+      </p>
+      <a class="primary-action" routerLink="/timeline">Open Timeline</a>
+    </section>
+  } @else {
+    <div class="loading-state">Preparing the review pack...</div>
+  }
+</main>

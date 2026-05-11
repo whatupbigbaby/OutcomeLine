@@ -1,0 +1,2490 @@
+<main
+  class="initiative-catalog-page"
+  data-testid="initiative-catalog"
+  [class.compact-density]="viewDensity() === 'compact'"
+>
+  <section class="catalog-header">
+    <div class="catalog-title-block">
+      <p class="eyebrow">Initiatives</p>
+      <h1>Initiatives by Program</h1>
+      <p>
+        Program-grouped view of the Initiatives driving recent and upcoming Value Items, with the
+        KPI / Metric each story is expected to influence.
+      </p>
+    </div>
+    <div class="catalog-actions">
+      <ivt-executive-review-preset-selector />
+      <a
+        class="secondary-action"
+        [routerLink]="['/review-pack', reviewPackTargetId()]"
+        [queryParams]="reviewPackContextParams()"
+        >Open Review Pack</a
+      >
+      <button type="button" class="secondary-action" (click)="openProgramDrawer()">
+        New Program
+      </button>
+      <button type="button" class="secondary-action" (click)="openCreateInitiative()">
+        New Initiative
+      </button>
+    </div>
+    @if (!loading()) {
+      <p class="catalog-executive-summary">{{ portfolioExecutiveSummary() }}</p>
+      <ivt-executive-brief
+        class="catalog-so-what"
+        [brief]="portfolioSoWhatBrief()"
+      ></ivt-executive-brief>
+    }
+  </section>
+
+  <section class="catalog-toolbar" aria-label="Initiative catalog controls">
+    <label class="catalog-search">
+      Find initiative
+      <input
+        name="initiativeSearch"
+        placeholder="Search Initiative, Program, Value Item, or KPI / Metric"
+        [ngModel]="searchText()"
+        (ngModelChange)="searchText.set($event)"
+      />
+    </label>
+    <label>
+      Program scope
+      <select
+        name="primaryProgramFilter"
+        [ngModel]="primaryProgramFilterValue()"
+        (ngModelChange)="setPrimaryProgramFilter($event)"
+      >
+        <option value="">All programs</option>
+        @if (programFilter().length > 1) {
+          <option value="__multiple" disabled>Multiple programs</option>
+        }
+        @for (program of programs(); track program.id) {
+          <option [value]="program.id">{{ program.name }}</option>
+        }
+      </select>
+    </label>
+    <button type="button" class="secondary-action toolbar-action" (click)="toggleAdvancedFilters()">
+      {{ advancedFiltersOpen() ? 'Hide filters' : 'More filters' }}
+      @if (activeFilterCount()) {
+        <span>{{ activeFilterCount() }}</span>
+      }
+    </button>
+  </section>
+
+  @if (activeFilterCount()) {
+    <section class="active-filter-summary" aria-label="Active initiative filters">
+      <span>Filtered by</span>
+      @for (filter of activeFilterSummaries(); track filter) {
+        <strong>{{ filter }}</strong>
+      }
+      <button type="button" class="link-action toolbar-clear" (click)="clearFilters()">
+        Clear filters
+      </button>
+    </section>
+  }
+
+  @if (!loading()) {
+    <details class="portfolio-detail-panel">
+      <summary>
+        <span>Backstage detail</span>
+        <strong>Contributor filters and signals</strong>
+        <small>Open for validation, domain, and contributor value-capture detail.</small>
+      </summary>
+      <div class="portfolio-detail-content">
+        <div class="catalog-rollup-grid" aria-label="Portfolio value detail">
+          @for (card of primaryPortfolioRollups(); track card.label) {
+            <article
+              class="catalog-rollup-card"
+              [class.score]="card.score"
+              [class.attention]="card.attention"
+              [class.positive]="card.positive"
+            >
+              <span>{{ card.label }}</span>
+              <strong>{{ card.value }}</strong>
+              <small>{{ card.help }}</small>
+            </article>
+          }
+        </div>
+        <div class="secondary-rollup-grid" aria-label="Secondary portfolio signals">
+          @for (card of secondaryPortfolioRollups(); track card.label) {
+            <article
+              class="catalog-rollup-card secondary"
+              [class.score]="card.score"
+              [class.attention]="card.attention"
+              [class.positive]="card.positive"
+            >
+              <span>{{ card.label }}</span>
+              <strong>{{ card.value }}</strong>
+              <small>{{ card.help }}</small>
+            </article>
+          }
+        </div>
+        <section class="contributor-filter-strip" aria-label="Contributor value capture summary">
+          @for (card of contributorFilterSummary(); track card.key) {
+            <button
+              type="button"
+              class="contributor-filter-card"
+              [class.active]="card.active"
+              [class.attention]="card.attention"
+              [class.positive]="card.positive"
+              (click)="toggleContributorSummaryFilter(card.key)"
+            >
+              <span>{{ card.label }}</span>
+              <strong>{{ card.value }}</strong>
+              <small>{{ card.help }}</small>
+            </button>
+          }
+        </section>
+      </div>
+    </details>
+  }
+
+  @if (!loading()) {
+    <div class="catalog-result-summary" aria-live="polite">
+      <strong>{{ filteredViews().length }}</strong>
+      <span>{{ searchSummaryCopy() }}</span>
+      @if (searchText().trim()) {
+        <button type="button" class="link-action result-clear" (click)="clearSearch()">
+          Clear search
+        </button>
+      }
+    </div>
+  }
+
+  @if (!loading() && materialReadinessProofCheck(); as proofCheck) {
+    <section
+      class="material-readiness-proof-check"
+      data-testid="material-readiness-proof-check"
+      aria-label="Material readiness proof check"
+    >
+      <div class="material-proof-copy">
+        <span>Material readiness proof check</span>
+        <strong>{{ proofCheck.leadStatement }}</strong>
+        <p>{{ proofCheck.metricGuidance }}</p>
+      </div>
+      <div class="material-proof-stats" aria-label="Material readiness proof posture">
+        <span><strong>{{ proofCheck.total }}</strong> in lens</span>
+        <span><strong>{{ proofCheck.missingMetricCount }}</strong> metric gaps</span>
+        <span><strong>{{ proofCheck.validationCount }}</strong> proof checks</span>
+      </div>
+      <div class="material-proof-topics" aria-label="Material readiness topics">
+        @for (topic of proofCheck.topics; track topic) {
+          <span>{{ topic }}</span>
+        }
+      </div>
+      <p class="material-proof-posture">{{ proofCheck.proofPosture }}</p>
+    </section>
+  }
+
+  @if (!loading() && engineeringReadinessProofCheck(); as proofCheck) {
+    <section
+      class="engineering-readiness-proof-check"
+      data-testid="engineering-readiness-proof-check"
+      aria-label="Manufacturing engineering proof check"
+    >
+      <div class="engineering-proof-copy">
+        <span>Manufacturing engineering proof check</span>
+        <strong>{{ proofCheck.leadStatement }}</strong>
+        <p>{{ proofCheck.metricGuidance }}</p>
+      </div>
+      <div class="engineering-proof-stats" aria-label="Manufacturing engineering proof posture">
+        <span><strong>{{ proofCheck.total }}</strong> in lens</span>
+        <span><strong>{{ proofCheck.missingMetricCount }}</strong> metric gaps</span>
+        <span><strong>{{ proofCheck.validationCount }}</strong> proof checks</span>
+      </div>
+      <div class="engineering-proof-topics" aria-label="Manufacturing engineering topics">
+        @for (topic of proofCheck.topics; track topic) {
+          <span>{{ topic }}</span>
+        }
+      </div>
+      <p class="engineering-proof-posture">{{ proofCheck.proofPosture }}</p>
+    </section>
+  }
+
+  @if (!loading() && filteredViews().length && briefingQueueItems().length) {
+    <details class="briefing-queue-disclosure" aria-label="Executive briefing queue detail">
+      <summary>
+        <span>Board prep detail</span>
+        <strong>{{ briefingQueueItems().length }} briefing stories</strong>
+        <small>Open for posture counts, proof cues, and sponsor decision context.</small>
+      </summary>
+      <section class="briefing-queue-panel" aria-label="Executive briefing queue">
+        <div class="briefing-queue-heading">
+          <div>
+            <p class="eyebrow">Board prep</p>
+            <h2>Executive briefing queue</h2>
+            <p>
+              Current catalog view sorted by briefing posture, proof needed, and sponsor decision.
+            </p>
+          </div>
+          <span>{{ briefingQueue().items.length }} source stories</span>
+        </div>
+
+        <div class="briefing-state-row" aria-label="Briefing posture counts">
+          @for (card of briefingQueue().stateCards; track card.state) {
+            <article class="briefing-state-card" [attr.data-tone]="card.tone">
+              <span>{{ card.label }}</span>
+              <strong>{{ card.count }}</strong>
+              <small>{{ card.description }}</small>
+            </article>
+          }
+        </div>
+
+        <div class="briefing-story-row">
+          @for (item of briefingQueueItems(); track item.id) {
+            <button
+              type="button"
+              class="briefing-story-card"
+              [attr.data-state]="item.primaryState"
+              (click)="openDetail(item.initiativeId)"
+            >
+              <span class="briefing-posture">{{ item.stateLabel }}</span>
+              <strong>{{ item.title }}</strong>
+              <small>{{ item.programName }} / {{ item.businessAreaName }}</small>
+              <p>{{ item.operationalConsequence }}</p>
+              <span class="briefing-proof">{{ item.proofCue }}</span>
+              <span class="briefing-claim">{{ item.claimLanguage }}</span>
+              <span class="briefing-next-proof">{{ item.nextProofStep }}</span>
+              <em>{{ item.recommendedExecutiveAction }}</em>
+            </button>
+          }
+        </div>
+      </section>
+    </details>
+  }
+
+  @if (advancedFiltersOpen()) {
+    <section class="advanced-filter-panel" aria-label="Advanced initiative filters">
+      <div class="advanced-filter-intro">
+        <span>Backstage scan controls</span>
+        <p>
+          Use these when the default Program and value scan needs a contributor, domain, validation,
+          timing, or density lens.
+        </p>
+      </div>
+      <label>
+        Group
+        <select name="initiativeGroup" [ngModel]="groupBy()" (ngModelChange)="groupBy.set($event)">
+          <option value="program">Program</option>
+          <option value="businessArea">Business area</option>
+          <option value="kpi">Outcome signal</option>
+          <option value="valueType">Value type</option>
+          <option value="status">Roadmap state</option>
+          <option value="quarter">Timing / quarter</option>
+          <option value="impact">Impact band</option>
+          <option value="readiness">Readiness state</option>
+        </select>
+      </label>
+      <label>
+        Sort
+        <select name="initiativeSort" [ngModel]="sortBy()" (ngModelChange)="sortBy.set($event)">
+          <option value="highestImpact">Highest impact first</option>
+          <option value="readinessPriority">Readiness priority</option>
+          <option value="attentionPriority">Attention priority</option>
+          <option value="mostValueItems">Most proof points</option>
+          <option value="fewestValueItems">Fewest proof points</option>
+          <option value="endingSoon">Ending soon</option>
+          <option value="earliestStart">Earliest start</option>
+          <option value="latestStart">Latest start</option>
+          <option value="lowestImpact">Lowest impact first</option>
+        </select>
+      </label>
+      <label>
+        Density
+        <select
+          name="initiativeDensity"
+          [ngModel]="viewDensity()"
+          (ngModelChange)="viewDensity.set($event)"
+        >
+          @for (option of densityOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Program
+        <select
+          name="programFilter"
+          multiple
+          size="4"
+          [ngModel]="programFilter()"
+          (ngModelChange)="programFilter.set($event)"
+        >
+          @for (program of programs(); track program.id) {
+            <option [value]="program.id">{{ program.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Timing
+        <select
+          name="timingFilter"
+          [ngModel]="timingFilter()"
+          (ngModelChange)="timingFilter.set($event)"
+        >
+          @for (option of timingFilterOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Manufacturing domain
+        <select
+          name="manufacturingDomainFilter"
+          [ngModel]="manufacturingDomainFilter()"
+          (ngModelChange)="manufacturingDomainFilter.set($event)"
+        >
+          @for (option of manufacturingDomainOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Outcome / operating signal
+        <select
+          name="kpiFilter"
+          multiple
+          size="4"
+          [ngModel]="kpiFilter()"
+          (ngModelChange)="kpiFilter.set($event)"
+        >
+          @for (option of kpiOptions(); track option.id) {
+            <option [value]="option.id">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Value type
+        <select
+          name="valueTypeFilter"
+          multiple
+          size="4"
+          [ngModel]="valueTypeFilter()"
+          (ngModelChange)="valueTypeFilter.set($event)"
+        >
+          @for (option of valueTypeOptions(); track option.id) {
+            <option [value]="option.id">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Business area
+        <select
+          name="businessAreaFilter"
+          multiple
+          size="4"
+          [ngModel]="businessAreaFilter()"
+          (ngModelChange)="businessAreaFilter.set($event)"
+        >
+          @for (area of businessAreas(); track area.id) {
+            <option [value]="area.id">{{ area.name }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Roadmap state
+        <select
+          name="initiativeStatusFilter"
+          [ngModel]="statusFilter()"
+          (ngModelChange)="statusFilter.set($event)"
+        >
+          <option value="">All roadmap states</option>
+          @for (status of initiativeStatusOptions; track status) {
+            <option [value]="status">{{ statusLabel(status) }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Quarter
+        <select
+          name="quarterFilter"
+          [ngModel]="quarterFilter()"
+          (ngModelChange)="quarterFilter.set($event)"
+        >
+          <option value="">All quarters</option>
+          @for (option of quarterOptions(); track option.id) {
+            <option [value]="option.id">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Proof point count
+        <select
+          name="valueCountFilter"
+          [ngModel]="valueCountFilter()"
+          (ngModelChange)="valueCountFilter.set($event)"
+        >
+          <option value="all">Any count</option>
+          <option value="none">No proof points</option>
+          <option value="has">Has proof points</option>
+          <option value="oneTwo">1 to 2 proof points</option>
+          <option value="threePlus">3 or more proof points</option>
+        </select>
+      </label>
+      <label>
+        Impact band
+        <select
+          name="impactBandFilter"
+          [ngModel]="impactBandFilter()"
+          (ngModelChange)="impactBandFilter.set($event)"
+        >
+          @for (option of impactBandOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label>
+        Readiness state
+        <select
+          name="readinessFilter"
+          [ngModel]="readinessFilter()"
+          (ngModelChange)="readinessFilter.set($event)"
+        >
+          @for (option of readinessFilterOptions; track option.value) {
+            <option [value]="option.value">{{ option.label }}</option>
+          }
+        </select>
+      </label>
+      <label class="attention-toggle">
+        <input
+          type="checkbox"
+          name="highImpactLowReadinessOnly"
+          [ngModel]="highImpactLowReadinessOnly()"
+          (ngModelChange)="highImpactLowReadinessOnly.set($event)"
+        />
+        High impact but low readiness
+      </label>
+      <label class="attention-toggle">
+        <input
+          type="checkbox"
+          name="noValueItemsOnly"
+          [ngModel]="noValueItemsOnly()"
+          (ngModelChange)="noValueItemsOnly.set($event)"
+        />
+        No proof points
+      </label>
+      <label class="attention-toggle">
+        <input
+          type="checkbox"
+          name="weakValueStoryOnly"
+          [ngModel]="weakValueStoryOnly()"
+          (ngModelChange)="weakValueStoryOnly.set($event)"
+        />
+        Weak value story
+      </label>
+      <label class="attention-toggle">
+        <input
+          type="checkbox"
+          name="forecastOnly"
+          [ngModel]="forecastOnly()"
+          (ngModelChange)="forecastOnly.set($event)"
+        />
+        Upcoming
+      </label>
+      <label class="attention-toggle">
+        <input
+          type="checkbox"
+          name="actualValueRecordedOnly"
+          [ngModel]="actualValueRecordedOnly()"
+          (ngModelChange)="actualValueRecordedOnly.set($event)"
+        />
+        Actual/Observed
+      </label>
+      <label class="attention-toggle">
+        <input
+          type="checkbox"
+          name="releaseReadinessOnly"
+          [ngModel]="releaseReadinessOnly()"
+          (ngModelChange)="releaseReadinessOnly.set($event)"
+        />
+        Aircraft release
+      </label>
+      <label class="attention-toggle">
+        <input
+          type="checkbox"
+          name="materialReadinessOnly"
+          [ngModel]="materialReadinessOnly()"
+          (ngModelChange)="materialReadinessOnly.set($event)"
+        />
+        Material readiness
+      </label>
+      <label class="attention-toggle">
+        <input
+          type="checkbox"
+          name="engineeringReadinessOnly"
+          [ngModel]="engineeringReadinessOnly()"
+          (ngModelChange)="engineeringReadinessOnly.set($event)"
+        />
+        Manufacturing engineering
+      </label>
+      <label class="attention-toggle">
+        <input
+          type="checkbox"
+          name="qualityReworkOnly"
+          [ngModel]="qualityReworkOnly()"
+          (ngModelChange)="qualityReworkOnly.set($event)"
+        />
+        Quality / rework
+      </label>
+    </section>
+  }
+
+  @if (loading()) {
+    <section class="catalog-empty-state" data-testid="initiative-empty-state">
+      <h2>Building the roadmap value catalog</h2>
+      <p>
+        Assembling programs, initiatives, proof points, operating signals, and readiness posture.
+      </p>
+    </section>
+  } @else if (!filteredViews().length) {
+    <section class="catalog-empty-state" data-testid="initiative-empty-state">
+      <h2>{{ emptyStateTitle() }}</h2>
+      <p>{{ emptyStateCopy() }}</p>
+      <div class="empty-actions">
+        <button type="button" class="secondary-action" (click)="clearFilters()">
+          Clear filters
+        </button>
+        <button type="button" class="primary-action" (click)="openCreateInitiative()">
+          New Initiative
+        </button>
+      </div>
+    </section>
+  } @else {
+    <section class="catalog-groups" aria-label="Grouped initiative tiles">
+      @for (group of groupedInitiatives(); track group.key) {
+        <section class="initiative-group" [class.is-collapsed]="isProgramGroupCollapsed(group.key)">
+          <header class="initiative-group-header">
+            <div class="group-heading">
+              <p class="group-eyebrow">Program value group</p>
+              <div class="group-title-row">
+                <h2>{{ group.label }}</h2>
+                <span
+                  class="program-health-badge"
+                  [attr.data-health]="groupExecutiveStatusTone(group)"
+                >
+                  {{ groupExecutiveStatusLabel(group) }}
+                </span>
+              </div>
+              <p class="group-subline">{{ group.subline }}</p>
+              <div class="group-story-card">
+                <span>Value thread</span>
+                <strong>{{ group.executiveStory }}</strong>
+              </div>
+            </div>
+            <div class="group-summary-panel">
+              <div class="group-focus-line">
+                <span>KPI / Metric focus</span>
+                <strong>{{ groupKpiMetricCue(group) }}</strong>
+              </div>
+              <div class="group-metrics" aria-label="Program group summary">
+                <span class="primary-metric"
+                  ><strong>{{ group.items.length }}</strong> initiatives</span
+                >
+                <span
+                  ><strong>{{ group.recentValueItemCount }}</strong> recent Value Items</span
+                >
+                <span
+                  ><strong>{{ group.upcomingValueItemCount }}</strong> upcoming Value Items</span
+                >
+                <span
+                  ><strong>{{ group.needsDecisionCount }}</strong> need a decision</span
+                >
+              </div>
+              @if (canCollapseGroup(group)) {
+                <button
+                  type="button"
+                  class="group-collapse-action"
+                  [attr.aria-expanded]="!isProgramGroupCollapsed(group.key)"
+                  (click)="toggleProgramGroup(group.key)"
+                >
+                  {{ isProgramGroupCollapsed(group.key) ? 'Expand' : 'Collapse' }}
+                </button>
+              }
+            </div>
+          </header>
+
+          @if (isProgramGroupCollapsed(group.key)) {
+            <p class="group-collapsed-summary">
+              {{ group.items.length }} initiative{{ group.items.length === 1 ? '' : 's' }} hidden
+              under this program. Expand to review the Initiative -> Incremental Value Item story.
+            </p>
+          } @else {
+            <div class="initiative-tile-grid">
+              @for (view of group.items; track view.initiative.id) {
+                <article
+                  class="initiative-tile executive-card executive-card--interactive"
+                  data-testid="initiative-tile"
+                  [attr.data-initiative-id]="view.initiative.id"
+                  [class.needs-attention]="view.needsAttention"
+                  [class.impact-needle]="view.impactBand === 'needle'"
+                  [class.impact-high]="view.impactBand === 'high'"
+                  [class.impact-solid]="view.impactBand === 'solid'"
+                  [class.impact-emerging]="view.impactBand === 'emerging'"
+                  role="button"
+                  tabindex="0"
+                  [attr.aria-label]="'Open Initiative value details for ' + view.initiative.title"
+                  (click)="openDetail(view.initiative.id)"
+                  (keydown)="handleInitiativeTileKeydown($event, view.initiative.id)"
+                >
+                  <div class="executive-card-header">
+                    <div class="executive-card-identity">
+                      <span class="executive-card-eyebrow"> Portfolio > Program > Initiative </span>
+                      <h3 class="executive-card-title">
+                        @for (
+                          segment of highlightCatalogText(view.initiative.title);
+                          track $index
+                        ) {
+                          @if (segment.match) {
+                            <mark>{{ segment.text }}</mark>
+                          } @else {
+                            {{ segment.text }}
+                          }
+                        }
+                      </h3>
+                    </div>
+                    <div class="initiative-status-summary" aria-label="Executive status">
+                      <span>Executive status</span>
+                      <strong
+                        class="status-badge executive-card-status"
+                        [attr.data-status]="view.executiveCard.statusTone"
+                      >
+                        {{ view.executiveCard.statusLabel }}
+                      </strong>
+                    </div>
+                  </div>
+                  <div class="tile-hierarchy-row" aria-label="Initiative hierarchy">
+                    <span>
+                      <strong>Parent Program</strong>
+                      <em>
+                        @for (
+                          segment of highlightCatalogText(
+                            view.program?.name ?? 'No parent Program'
+                          );
+                          track $index
+                        ) {
+                          @if (segment.match) {
+                            <mark>{{ segment.text }}</mark>
+                          } @else {
+                            {{ segment.text }}
+                          }
+                        }
+                      </em>
+                    </span>
+                    <span>
+                      <strong>Business area</strong>
+                      <em>
+                        @for (
+                          segment of highlightCatalogText(view.area?.name ?? 'Unassigned area');
+                          track $index
+                        ) {
+                          @if (segment.match) {
+                            <mark>{{ segment.text }}</mark>
+                          } @else {
+                            {{ segment.text }}
+                          }
+                        }
+                      </em>
+                    </span>
+                  </div>
+                  <div class="tile-story-block">
+                    <span class="tile-story-label">Business outcome</span>
+                    <p class="tile-outcome-line executive-card-business-value">
+                      @for (
+                        segment of highlightCatalogText(view.executiveOutcomeSentence);
+                        track $index
+                      ) {
+                        @if (segment.match) {
+                          <mark>{{ segment.text }}</mark>
+                        } @else {
+                          {{ segment.text }}
+                        }
+                      }
+                    </p>
+                  </div>
+                  <p class="business-consequence executive-card-consequence">
+                    <span>Why it matters</span>
+                    {{ view.executiveCard.whyItMatters }}
+                  </p>
+                  <div
+                    class="tile-executive-grid executive-card-cues"
+                    aria-label="Initiative value summary"
+                  >
+                    <span class="executive-card-cue">
+                      <span>Recent Value Items</span>
+                      <strong>{{ view.executiveCard.recentValueItemCount }}</strong>
+                    </span>
+                    <span class="executive-card-cue">
+                      <span>Upcoming Value Items</span>
+                      <strong>{{ view.executiveCard.upcomingValueItemCount }}</strong>
+                    </span>
+                    <span class="executive-card-cue executive-card-cue--wide">
+                      <span>Primary KPI / Metric</span>
+                      <strong>{{ view.executiveCard.kpiMetricLabel }}</strong>
+                    </span>
+                  </div>
+                  <div
+                    class="tile-next-value executive-card-cue executive-card-cue--wide"
+                    aria-label="Next value moment"
+                  >
+                    <span>Next value moment</span>
+                    <strong>{{ view.executiveCard.nextValueMoment }}</strong>
+                  </div>
+                  @if (view.executiveCard.leadershipAttention) {
+                    <p class="attention-strip executive-card-attention">
+                      <strong>Leadership attention</strong>
+                      {{ view.executiveCard.leadershipAttention }}
+                    </p>
+                  }
+                  @if (view.qualityReworkReadiness.isRelevant) {
+                    <div class="quality-rework-signal-strip" aria-label="Quality / rework signal">
+                      <div class="quality-rework-strip-main">
+                        <span>Quality / rework signal</span>
+                        <strong>{{ qualityReworkCardBody(view) }}</strong>
+                      </div>
+                      <div class="quality-rework-strip-detail">
+                        <small>{{ qualityReworkEvidenceLine(view) }}</small>
+                        <div
+                          class="quality-rework-strip-chips"
+                          aria-label="Quality / rework signals"
+                        >
+                          @for (signal of qualityReworkSignalChips(view); track signal) {
+                            <span class="quality-rework-strip-chip">{{ signal }}</span>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                  }
+                  <details class="tile-overflow-detail" (click)="$event.stopPropagation()">
+                    <summary>More context</summary>
+                    <div class="tile-overflow-grid">
+                      <span>
+                        <strong>Timing</strong>
+                        {{ dateRange(view.initiative.startDate, view.initiative.endDate) }}
+                      </span>
+                      <span>
+                        <strong>Briefing readiness</strong>
+                        {{ view.readiness.label }} / {{ view.evidenceSummary }}
+                      </span>
+                      <span>
+                        <strong>Roadmap state</strong>
+                        {{ statusLabel(view.initiative.status) }}
+                      </span>
+                      <span>
+                        <strong>Manufacturing domain</strong>
+                        {{ view.primaryManufacturingDomain }}
+                      </span>
+                      <span>
+                        <strong>Value coverage</strong>
+                        {{ view.valuePlanSummary }}
+                      </span>
+                      <span>
+                        <strong>Owner / sponsor</strong>
+                        {{ view.sponsorAttentionLabel }}
+                      </span>
+                      <span>
+                        <strong>Source cue</strong>
+                        {{ view.sourceSystemSummary }}
+                      </span>
+                      <span>
+                        <strong>Impact context</strong>
+                        {{ view.impactBandLabel }} /
+                        {{ formatNeedleMoverScore(view.averageImpactScore) }}
+                      </span>
+                      <span>
+                        <strong>Proof next step</strong>
+                        {{ view.nextProofStep }}
+                      </span>
+                      <span>
+                        <strong>Contributor next step</strong>
+                        {{ view.nextBestActionLabel }}
+                      </span>
+                      @if (view.qualityReworkReadiness.isRelevant) {
+                        <span>
+                          <strong>Quality / rework evidence</strong>
+                          {{ view.qualityReworkReadiness.evidenceNeed }}
+                        </span>
+                      }
+                    </div>
+                    <div class="chip-row">
+                      @for (chip of view.visibleOutcomeChips; track chip.id) {
+                        <span class="catalog-chip outcome-chip">
+                          @for (segment of highlightCatalogText(chip.label); track $index) {
+                            @if (segment.match) {
+                              <mark>{{ segment.text }}</mark>
+                            } @else {
+                              {{ segment.text }}
+                            }
+                          }
+                        </span>
+                      }
+                      @if (view.outcomeOverflow) {
+                        <span class="catalog-chip">+{{ view.outcomeOverflow }} more outcomes</span>
+                      }
+                      @if (!view.allOutcomeChips.length) {
+                        <span class="catalog-chip quiet">No outcome link</span>
+                      }
+                    </div>
+                    <div class="chip-row">
+                      @for (chip of view.visibleValueTypes; track chip.id) {
+                        <span class="catalog-chip value-chip">
+                          @for (segment of highlightCatalogText(chip.label); track $index) {
+                            @if (segment.match) {
+                              <mark>{{ segment.text }}</mark>
+                            } @else {
+                              {{ segment.text }}
+                            }
+                          }
+                        </span>
+                      }
+                      @if (view.valueTypeOverflow) {
+                        <span class="catalog-chip"
+                          >+{{ view.valueTypeOverflow }} more value types</span
+                        >
+                      }
+                      @if (!view.valueTypes.length) {
+                        <span class="catalog-chip quiet">No value type coverage</span>
+                      }
+                    </div>
+                    @if (view.parent || view.childInitiatives.length) {
+                      <div class="relationship-row">
+                        @if (view.parent) {
+                          <span>Parent: {{ view.parent.title }}</span>
+                        }
+                        @if (view.childInitiatives.length) {
+                          <span>
+                            {{ view.childInitiatives.length }} child initiative{{
+                              view.childInitiatives.length === 1 ? '' : 's'
+                            }}
+                          </span>
+                        }
+                      </div>
+                    }
+                    @if (view.needsAttention) {
+                      <div class="attention-strip">
+                        <strong>Attention needed</strong>
+                        <span>
+                          @for (reason of view.visibleAttentionReasons; track reason) {
+                            {{ reason }}
+                            @if (!$last) {
+                              /
+                            }
+                          }
+                          @if (view.attentionOverflow) {
+                            +{{ view.attentionOverflow }} more
+                          }
+                        </span>
+                      </div>
+                    }
+                  </details>
+                  <div class="tile-action-row">
+                    <button
+                      type="button"
+                      [class.primary-action]="!view.valueGapActionLabel"
+                      [class.secondary-action]="view.valueGapActionLabel"
+                      (click)="openDetail(view.initiative.id); $event.stopPropagation()"
+                    >
+                      View value brief
+                    </button>
+                    <button
+                      type="button"
+                      class="link-action"
+                      (click)="openValueDrawer(view.initiative.id); $event.stopPropagation()"
+                    >
+                      Add Value Item
+                    </button>
+                    <button
+                      type="button"
+                      class="link-action"
+                      (click)="openEditInitiative(view.initiative); $event.stopPropagation()"
+                    >
+                      Edit
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      }
+    </section>
+  }
+</main>
+
+@if (selectedInitiativeView(); as selected) {
+  <div class="catalog-drawer-backdrop workbench-backdrop" (click)="closeDetail()"></div>
+  <aside
+    class="initiative-detail-drawer initiative-workbench"
+    data-testid="initiative-workbench"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="initiative-workbench-title"
+    aria-describedby="initiative-workbench-summary"
+    tabindex="-1"
+    (keydown.escape)="closeDetail()"
+  >
+    <header class="workbench-hero">
+      <div class="workbench-title-block">
+        <p class="eyebrow">Initiative Brief</p>
+        <h2 id="initiative-workbench-title">{{ selected.initiative.title }}</h2>
+        <div class="workbench-header-meta" id="initiative-workbench-summary">
+          <span>
+            <strong>Parent Program</strong>
+            {{ selected.program?.name ?? 'No program' }}
+          </span>
+          <span>
+            <strong>Timeline</strong>
+            {{ dateRange(selected.initiative.startDate, selected.initiative.endDate) }}
+          </span>
+          <span>
+            <strong>Executive status</strong>
+            <em class="status-badge" [attr.data-status]="selected.executiveCard.statusTone">
+              {{ selected.executiveCard.statusLabel }}
+            </em>
+          </span>
+        </div>
+      </div>
+      <div class="workbench-next-action" aria-label="Decision or attention note">
+        <span>Leadership attention</span>
+        <strong>{{ initiativeBriefAttentionNote(selected) }}</strong>
+        <small>{{ selected.executiveCard.statusLabel }}</small>
+      </div>
+      <button
+        type="button"
+        class="icon-button workbench-close"
+        (click)="closeDetail()"
+        aria-label="Close initiative workbench"
+      >
+        Close
+      </button>
+    </header>
+
+    <section
+      class="initiative-brief-panel"
+      [id]="workbenchPanelId('overview')"
+      role="tabpanel"
+      [attr.aria-labelledby]="workbenchTabId('overview')"
+      aria-label="Initiative Brief"
+      [hidden]="activeWorkbenchTab() !== 'overview'"
+    >
+      <article
+        class="initiative-brief-outcome"
+        [class.needs-action]="initiativeBriefNeedsBusinessOutcome(selected)"
+      >
+        <span>Business outcome</span>
+        <strong>{{ initiativeBriefBusinessOutcome(selected) }}</strong>
+        <p>{{ initiativeBriefOutcomeSupport(selected) }}</p>
+        @if (initiativeBriefNeedsBusinessOutcome(selected)) {
+          <button
+            type="button"
+            class="link-action"
+            (click)="openEditInitiative(selected.initiative)"
+          >
+            Add business value statement
+          </button>
+        }
+      </article>
+      <article class="initiative-brief-why">
+        <span>Why it matters</span>
+        <strong>{{ selected.executiveCard.whyItMatters }}</strong>
+      </article>
+      <article>
+        <span>Timeline dates</span>
+        <strong>{{ dateRange(selected.initiative.startDate, selected.initiative.endDate) }}</strong>
+      </article>
+      <article
+        class="initiative-brief-kpi"
+        [class.needs-action]="initiativeBriefKpiMissing(selected)"
+      >
+        <span>KPI / Metric influenced</span>
+        <strong>{{ selected.executiveCard.kpiMetricLabel }}</strong>
+        @if (initiativeBriefKpiMissing(selected)) {
+          <p>Link one source-owned KPI / Metric before this Initiative is used in a briefing.</p>
+          <button type="button" class="link-action" (click)="openImproveValueStory(selected)">
+            Link KPI / Metric
+          </button>
+        }
+      </article>
+      <article>
+        <span>Next value moment</span>
+        <strong>{{ selected.executiveCard.nextValueMoment }}</strong>
+      </article>
+      <div class="initiative-brief-value-lanes">
+        <section aria-label="Recent Value Items">
+          <div>
+            <span>Recent Value Items</span>
+            <strong>{{ selected.executiveCard.recentValueItemCount }}</strong>
+          </div>
+          @if (recentBriefValueItems(selected).length) {
+            @for (item of recentBriefValueItems(selected); track item.id) {
+              <button
+                type="button"
+                class="brief-value-item"
+                [attr.aria-label]="briefValueItemAriaLabel(item, selected, 'recent')"
+                (click)="openValueDrawer(selected.initiative.id, item.id)"
+              >
+                <strong>{{ item.title || 'Value Item title needed' }}</strong>
+                <span>{{ briefValueItemOutcome(item) }}</span>
+                <small>{{ briefValueItemTimingLabel(item) }}</small>
+                <small>{{ briefValueItemKpiCueLabel(item, selected) }}</small>
+                <small class="brief-value-score">{{ briefValueItemScoreLabel(item) }}</small>
+                @if (briefValueItemAttention(item, selected)) {
+                  <em>{{ briefValueItemAttention(item, selected) }}</em>
+                }
+              </button>
+            }
+          } @else {
+            <div class="brief-empty-state">
+              <strong>No recent Value Items yet</strong>
+              <p>
+                This Initiative has no delivered proof point in the current briefing window.
+                Leaders can see the workstream, but not what business value has already landed.
+              </p>
+              <button
+                type="button"
+                class="link-action"
+                (click)="openValueDrawer(selected.initiative.id)"
+              >
+                Add delivered Value Item
+              </button>
+            </div>
+          }
+        </section>
+        <section aria-label="Upcoming Value Items">
+          <div>
+            <span>Upcoming Value Items</span>
+            <strong>{{ selected.executiveCard.upcomingValueItemCount }}</strong>
+          </div>
+          @if (upcomingBriefValueItems(selected).length) {
+            @for (item of upcomingBriefValueItems(selected); track item.id) {
+              <button
+                type="button"
+                class="brief-value-item"
+                [attr.aria-label]="briefValueItemAriaLabel(item, selected, 'upcoming')"
+                (click)="openValueDrawer(selected.initiative.id, item.id)"
+              >
+                <strong>{{ item.title || 'Value Item title needed' }}</strong>
+                <span>{{ briefValueItemOutcome(item) }}</span>
+                <small>{{ briefValueItemTimingLabel(item) }}</small>
+                <small>{{ briefValueItemKpiCueLabel(item, selected) }}</small>
+                <small class="brief-value-score">{{ briefValueItemScoreLabel(item) }}</small>
+                @if (briefValueItemAttention(item, selected)) {
+                  <em>{{ briefValueItemAttention(item, selected) }}</em>
+                }
+              </button>
+            }
+          } @else {
+            <div class="brief-empty-state">
+              <strong>No upcoming Value Items yet</strong>
+              <p>
+                This Initiative has no expected value moment in the current briefing window.
+                Add a dated Value Item so leadership can see what value is coming next.
+              </p>
+              <button
+                type="button"
+                class="link-action"
+                (click)="openValueDrawer(selected.initiative.id)"
+              >
+                Add upcoming Value Item
+              </button>
+            </div>
+          }
+        </section>
+      </div>
+    </section>
+
+    <section
+      class="workbench-value-scan"
+      aria-label="Initiative value readiness scan"
+      [hidden]="activeWorkbenchTab() === 'overview'"
+    >
+      <article>
+        <span>Attached Incremental Value Items</span>
+        <strong
+          >{{ selected.valueItems.length }} Incremental Value Item{{
+            selected.valueItems.length === 1 ? '' : 's'
+          }}</strong
+        >
+      </article>
+      <article>
+        <span>Value coverage gaps</span>
+        <strong>{{ selected.valueCoverageLabel }}</strong>
+      </article>
+      <article>
+        <span>Briefing support status</span>
+        <strong>{{ valueRealizationLabel(selected) }} / {{ selected.evidenceSummary }}</strong>
+      </article>
+      <article>
+        <span>Suggested next action</span>
+        <strong>{{ selected.nextBestActionLabel }}</strong>
+      </article>
+      <article>
+        <span>Supported outcome</span>
+        <strong>{{ selected.supportedOutcomeLabel }}</strong>
+      </article>
+      <article>
+        <span>Next proof step</span>
+        <strong>{{ selected.nextProofStep }}</strong>
+      </article>
+      @if (selected.briefingQueueItem; as briefing) {
+        <article class="briefing-posture-scan">
+          <span>Briefing posture</span>
+          <strong>{{ briefing.stateLabel }} / {{ briefing.recommendedExecutiveAction }}</strong>
+        </article>
+      }
+      <article>
+        <span>Owner / sponsor attention</span>
+        <strong>{{ selected.sponsorAttentionLabel }}</strong>
+      </article>
+      <article>
+        <span>Manufacturing domain / source</span>
+        <strong
+          >{{ selected.primaryManufacturingDomain }} / {{ selected.sourceSystemSummary }}</strong
+        >
+      </article>
+      @if (selected.releaseReadiness.isRelevant) {
+        <article class="release-readiness-scan">
+          <span>Aircraft release readiness</span>
+          <strong
+            >{{ selected.releaseReadiness.primaryLabel }} /
+            {{ selected.releaseReadiness.evidenceLabel }}</strong
+          >
+        </article>
+      }
+      @if (selected.materialReadiness.isRelevant) {
+        <article class="material-readiness-scan">
+          <span>Supply / material readiness</span>
+          <strong
+            >{{ selected.materialReadiness.primaryLabel }} /
+            {{ selected.materialReadiness.evidenceLabel }}</strong
+          >
+        </article>
+      }
+      @if (selected.engineeringReadiness.isRelevant) {
+        <article class="engineering-readiness-scan">
+          <span>Manufacturing engineering</span>
+          <strong
+            >{{ selected.engineeringReadiness.primaryLabel }} /
+            {{ selected.engineeringReadiness.evidenceLabel }}</strong
+          >
+        </article>
+      }
+      @if (selected.financeConfidence.isFinanciallyRelevant) {
+        <article
+          class="finance-confidence-scan"
+          [attr.data-state]="selected.financeConfidence.state"
+        >
+          <span>Finance confidence</span>
+          <strong
+            >{{ selected.financeConfidence.label }} /
+            {{ selected.financeConfidence.summary }}</strong
+          >
+        </article>
+      }
+      <article>
+        <span>Quarterly review cue</span>
+        <strong>{{ selected.quarterlyReviewCue }}</strong>
+      </article>
+      @if (selected.valueGapActionLabel) {
+        <article class="value-scan-action">
+          <span>{{ selected.valueGapHeadline }}</span>
+          <strong>{{ selected.valueGapCopy }}</strong>
+          <button type="button" class="primary-action" (click)="openValueGapAction(selected)">
+            {{
+              selected.valueGapActionLabel === 'Add proof point'
+                ? 'Add Value Item'
+                : selected.valueGapActionLabel
+            }}
+          </button>
+        </article>
+      }
+    </section>
+
+    <section class="detail-action-strip workbench-action-strip">
+      <button
+        type="button"
+        class="secondary-action"
+        (click)="openEditInitiative(selected.initiative)"
+      >
+        Edit Initiative
+      </button>
+      <button
+        type="button"
+        class="primary-action"
+        (click)="openValueDrawer(selected.initiative.id)"
+      >
+        Add Value Item
+      </button>
+      <button type="button" class="secondary-action" (click)="openImproveValueStory(selected)">
+        Link KPI / Metric
+      </button>
+      <button type="button" class="link-action" (click)="closeDetail()">Close</button>
+      <nav
+        class="workbench-section-nav tab-nav"
+        role="tablist"
+        aria-label="Initiative advanced detail tabs"
+      >
+        @for (tab of workbenchTabs; track tab.value) {
+          <button
+            type="button"
+            role="tab"
+            [id]="workbenchTabId(tab.value)"
+            [class.active]="activeWorkbenchTab() === tab.value"
+            [attr.aria-selected]="activeWorkbenchTab() === tab.value"
+            [attr.aria-controls]="workbenchPanelId(tab.value)"
+            [attr.tabindex]="activeWorkbenchTab() === tab.value ? 0 : -1"
+            (click)="setWorkbenchTab(tab.value)"
+            (keydown)="handleWorkbenchTabKeydown($event, tab.value)"
+          >
+            {{ tab.label }}
+          </button>
+        }
+      </nav>
+      @if (copyNotice()) {
+        <span class="workbench-copy-feedback">{{ copyNotice() }}</span>
+      }
+    </section>
+
+    <section
+      class="detail-summary-grid workbench-summary-strip"
+      aria-label="Initiative summary"
+      [hidden]="
+        activeWorkbenchTab() === 'overview' ||
+        activeWorkbenchTab() === 'valueItems' ||
+        activeWorkbenchTab() === 'evidence'
+      "
+    >
+      <article>
+        <span>Program</span>
+        <strong>{{ selected.program?.name ?? 'No program' }}</strong>
+      </article>
+      <article>
+        <span>Business area</span>
+        <strong>{{ selected.area?.name ?? 'Unassigned' }}</strong>
+      </article>
+      <article>
+        <span>Roadmap state</span>
+        <strong>{{ statusLabel(selected.initiative.status) }}</strong>
+      </article>
+      <article>
+        <span>Timing</span>
+        <strong>{{ dateRange(selected.initiative.startDate, selected.initiative.endDate) }}</strong>
+      </article>
+      <article>
+        <span>Impact Index</span>
+        <strong
+          >{{ formatNeedleMoverScore(selected.averageImpactScore) }} /
+          {{ selected.impactBandLabel }}</strong
+        >
+      </article>
+      <article>
+        <span>Value coverage</span>
+        <strong>{{ selected.valuePlanSummary }}</strong>
+      </article>
+    </section>
+
+    <div
+      class="workbench-layout"
+      [hidden]="activeWorkbenchTab() === 'overview'"
+      [class.overview-tab]="activeWorkbenchTab() === 'overview'"
+      [class.value-items-tab]="activeWorkbenchTab() === 'valueItems'"
+      [class.evidence-tab]="activeWorkbenchTab() === 'evidence'"
+      [class.edit-details-tab]="activeWorkbenchTab() === 'editDetails'"
+    >
+      <div class="workbench-main-column">
+        @if (selected.needsAttention && activeWorkbenchTab() === 'evidence') {
+          <section class="workbench-alert-ribbon" aria-label="Attention flags">
+            <strong>{{ selected.attentionReasons.length }} attention flags</strong>
+            <div class="chip-row">
+              @for (reason of selected.attentionReasons; track reason) {
+                <span class="catalog-chip attention-chip">{{ reason }}</span>
+              }
+            </div>
+          </section>
+        }
+
+        @if (selected.qualityReworkReadiness.isRelevant) {
+          <section
+            class="quality-rework-overview-section"
+            aria-label="Quality / rework signal"
+            [hidden]="activeWorkbenchTab() !== 'evidence'"
+          >
+            <article class="quality-rework-overview-card">
+              <div class="quality-rework-overview-header">
+                <div class="quality-rework-overview-title">
+                  <span>Quality / rework signal</span>
+                  <strong>{{ qualityReworkCardBody(selected) }}</strong>
+                </div>
+                <span class="quality-rework-posture">{{
+                  selected.qualityReworkReadiness.readinessLabel
+                }}</span>
+              </div>
+              <p>{{ selected.qualityReworkReadiness.summary }}</p>
+              <div class="quality-rework-chip-row" aria-label="Quality / rework signals">
+                @for (signal of qualityReworkSignalChips(selected); track signal) {
+                  <span class="catalog-chip quality-rework-chip">{{ signal }}</span>
+                }
+              </div>
+              <div class="quality-rework-overview-meta">
+                <span>
+                  <strong>Proof support</strong>
+                  {{ qualityReworkEvidenceLine(selected) }}
+                </span>
+                <span>
+                  <strong>Related proof points</strong>
+                  {{ selected.qualityReworkReadiness.relatedValueItemIds.length }} proof point{{
+                    selected.qualityReworkReadiness.relatedValueItemIds.length === 1 ? '' : 's'
+                  }}
+                </span>
+              </div>
+              <div class="quality-rework-evidence-step">
+                <span>
+                  <strong>Next proof step</strong>
+                  {{ selected.qualityReworkReadiness.evidenceNeed }}
+                </span>
+                <button
+                  type="button"
+                  class="secondary-action"
+                  (click)="setWorkbenchTab('evidence')"
+                >
+                  Open briefing support
+                </button>
+              </div>
+            </article>
+          </section>
+        }
+
+        <section
+          class="detail-section proof-workspace"
+          [id]="workbenchPanelId('valueItems')"
+          role="tabpanel"
+          [attr.aria-labelledby]="workbenchTabId('valueItems')"
+          [hidden]="activeWorkbenchTab() !== 'valueItems'"
+        >
+          <div class="detail-section-header">
+            <div>
+              <h3>Attached Incremental Value Items</h3>
+              <p>
+                Incremental Value Items keep the business outcome, timing, realization state, KPI
+                tags, and source proof in one contributor workspace.
+              </p>
+            </div>
+            <div class="proof-header-actions">
+              <span
+                >{{ selected.valueItems.length }} Incremental Value Item{{
+                  selected.valueItems.length === 1 ? '' : 's'
+                }}</span
+              >
+              <button
+                type="button"
+                class="secondary-action"
+                (click)="openValueDrawer(selected.initiative.id)"
+              >
+                Add Value Item
+              </button>
+            </div>
+          </div>
+          <div class="proof-readiness-row" aria-label="Proof workspace readiness">
+            <article>
+              <span>Forecast / actual state</span>
+              <strong>{{ valueRealizationLabel(selected) }}</strong>
+            </article>
+            <article>
+              <span>Coverage</span>
+              <strong>{{ selected.valuePlanSummary }}</strong>
+            </article>
+            <article>
+              <span>Proof support</span>
+              <strong>{{ selected.evidenceSummary }}</strong>
+            </article>
+            <article>
+              <span>Next proof step</span>
+              <strong>{{ selected.nextProofStep }}</strong>
+            </article>
+            @if (selected.financeConfidence.isFinanciallyRelevant) {
+              <article
+                class="finance-confidence-proof-summary"
+                [attr.data-state]="selected.financeConfidence.state"
+              >
+                <span>Finance confidence</span>
+                <strong>{{ selected.financeConfidence.label }}</strong>
+              </article>
+            }
+          </div>
+          <ivt-readiness-explanation
+            [explanation]="initiativeReadinessExplanation(selected)"
+          ></ivt-readiness-explanation>
+          @if (selected.valueItems.length) {
+            <div class="value-item-stack">
+              @for (item of selected.valueItems; track item.id) {
+                @if (valueItemDisplayById().get(item.id); as itemDisplay) {
+                  <article class="value-item-card workbench-proof-card">
+                    <div class="value-card-header">
+                      <div>
+                        <span>{{ itemDisplay.timing }}</span>
+                        <h4>{{ item.title }}</h4>
+                      </div>
+                      <span class="score-pill small" [style.border-color]="itemDisplay.scoreColor">
+                        {{ formatNeedleMoverScore(item.impactScore) }} Impact
+                      </span>
+                    </div>
+                    <p>{{ item.outcomeStatement }}</p>
+                    <div class="value-card-meta">
+                      <span>{{ itemDisplay.timing }}</span>
+                      <span>{{ itemDisplay.typeLabel }}</span>
+                      <span>{{ itemDisplay.status }}</span>
+                      <span>{{ itemDisplay.readinessCue }}</span>
+                      @if (item.confidenceLevel) {
+                        <span>{{ item.confidenceLevel }} confidence</span>
+                      }
+                      @if (itemDisplay.financeConfidence.isFinanciallyRelevant) {
+                        <span>{{ itemDisplay.financeConfidence.label }}</span>
+                      }
+                    </div>
+                    <div class="value-proof-grid">
+                      <div class="evidence-cue">
+                        <strong>Outcome / signal cue</strong>
+                        <p>{{ itemDisplay.outcomeCue }}</p>
+                      </div>
+                      <div class="evidence-cue">
+                        <strong>Briefing support cue</strong>
+                        <p>{{ itemDisplay.evidenceCue }} {{ itemDisplay.readinessCue }}.</p>
+                      </div>
+                      @if (itemDisplay.financeConfidence.isFinanciallyRelevant) {
+                        <div
+                          class="evidence-cue finance-confidence-cue"
+                          [attr.data-state]="itemDisplay.financeConfidence.state"
+                        >
+                          <strong>Finance confidence</strong>
+                          <p>
+                            {{ itemDisplay.financeConfidence.label }}.
+                            {{ itemDisplay.financeConfidence.summary }}
+                          </p>
+                        </div>
+                      }
+                    </div>
+                    <ivt-readiness-explanation
+                      [explanation]="valueItemReadinessExplanation(item)"
+                    ></ivt-readiness-explanation>
+                    <div class="chip-row">
+                      @for (cue of itemDisplay.claimCues; track cue) {
+                        <span class="catalog-chip outcome-chip">{{ cue }}</span>
+                      }
+                      @for (cue of itemDisplay.reviewCues; track cue) {
+                        <span class="catalog-chip">{{ cue }}</span>
+                      }
+                      @if (itemDisplay.financeConfidence.isFinanciallyRelevant) {
+                        <span
+                          class="catalog-chip finance-confidence-chip"
+                          [attr.data-state]="itemDisplay.financeConfidence.state"
+                          >{{ itemDisplay.financeConfidence.label }}</span
+                        >
+                      }
+                      @if (!itemDisplay.claimCues.length) {
+                        <span class="catalog-chip quiet">No value link support yet</span>
+                      }
+                    </div>
+                    @if (valueItemKpiTagsById().get(item.id); as kpiTags) {
+                      <div class="chip-row value-kpi-tags" aria-label="KPI tags">
+                        @for (kpi of kpiTags; track kpi.id) {
+                          <span class="catalog-chip outcome-chip">{{ kpi.label }}</span>
+                        }
+                        @if (!kpiTags.length) {
+                          <span class="catalog-chip quiet">No KPI tags yet</span>
+                        }
+                      </div>
+                    }
+                    <div class="value-card-actions">
+                      <span>{{
+                        itemDisplay.financeConfidence.isFinanciallyRelevant
+                          ? itemDisplay.financeConfidence.nextProofStep
+                          : itemDisplay.nextAction
+                      }}</span>
+                      <button
+                        type="button"
+                        class="secondary-action"
+                        (click)="openValueDrawer(selected.initiative.id, item.id)"
+                      >
+                        Edit Value Item
+                      </button>
+                    </div>
+                  </article>
+                }
+              }
+            </div>
+          } @else {
+            <div class="value-empty-state">
+              <h4>No Value Items attached yet</h4>
+              <p>
+                This Initiative has no dated business value proof point, so executives can see the
+                workstream but not the incremental value it has delivered or will deliver.
+              </p>
+              <button
+                type="button"
+                class="primary-action"
+                (click)="openValueDrawer(selected.initiative.id)"
+              >
+                Add Value Item
+              </button>
+            </div>
+          }
+        </section>
+
+        <section
+          class="detail-section value-coverage-gap-section"
+          [id]="workbenchPanelId('evidence')"
+          role="tabpanel"
+          [attr.aria-labelledby]="workbenchTabId('evidence')"
+          [hidden]="activeWorkbenchTab() !== 'evidence'"
+        >
+          <div class="detail-section-header">
+            <div>
+              <h3>Value coverage gaps</h3>
+              <p>
+                Use this to see which Program > Initiative > Value Item > KPI / Metric link still
+                needs contributor attention.
+              </p>
+            </div>
+            <span>{{ selected.valueCoverageLabel }}</span>
+          </div>
+          <div class="coverage-gap-grid">
+            <article>
+              <span>Coverage summary</span>
+              <strong>{{ selected.valuePlanSummary }}</strong>
+            </article>
+            <article>
+              <span>Supported outcome</span>
+              <strong>{{ selected.supportedOutcomeLabel }}</strong>
+            </article>
+            <article>
+              <span>Missing or weak area</span>
+              <strong>{{ selected.valueGapHeadline || 'No obvious gap' }}</strong>
+            </article>
+            <article>
+              <span>Contributor prompt</span>
+              <strong>{{ selected.valueGapCopy || selected.nextProofStep }}</strong>
+            </article>
+          </div>
+          <div class="chip-row">
+            @for (chip of selected.valueTypes; track chip.id) {
+              <span class="catalog-chip value-chip">{{ chip.label }}</span>
+            }
+            @if (!selected.valueTypes.length) {
+              <span class="catalog-chip quiet">Value type not captured yet</span>
+            }
+            @if (!selected.allOutcomeChips.length) {
+              <span class="catalog-chip quiet">Outcome link not captured yet</span>
+            }
+          </div>
+          <div class="section-action-row">
+            <button
+              type="button"
+              class="secondary-action"
+              (click)="openImproveValueStory(selected)"
+            >
+              Improve value story
+            </button>
+          </div>
+        </section>
+
+        <section
+          class="detail-section evidence-readiness-section"
+          id="initiative-evidence-readiness"
+          [hidden]="activeWorkbenchTab() !== 'evidence'"
+        >
+          <div class="detail-section-header">
+            <div>
+              <h3>Briefing support status</h3>
+              <p>Keep forecast, observed value, and source proof visible before briefing.</p>
+            </div>
+            <span>{{ selected.evidenceSummary }}</span>
+          </div>
+          <div class="evidence-status-grid">
+            <article>
+              <span>Readiness</span>
+              <strong>{{ selected.readiness.label }}</strong>
+            </article>
+            <article>
+              <span>Forecast / actual state</span>
+              <strong>{{ valueRealizationLabel(selected) }}</strong>
+            </article>
+            <article>
+              <span>Proof support</span>
+              <strong>{{ selected.evidenceSummary }}</strong>
+            </article>
+            <article>
+              <span>Review owner</span>
+              <strong>{{ selected.reviewOwnerLabel }}</strong>
+            </article>
+          </div>
+          <div class="section-action-row">
+            <button
+              type="button"
+              class="secondary-action"
+              (click)="openEvidenceReadinessAction(selected)"
+            >
+              Add briefing support note
+            </button>
+          </div>
+        </section>
+
+        <section
+          class="detail-section suggested-action-section"
+          id="initiative-next-action"
+          [hidden]="activeWorkbenchTab() !== 'evidence'"
+        >
+          <div class="detail-section-header">
+            <div>
+              <h3>Suggested next contributor action</h3>
+              <p>Choose the smallest next move that makes the business value easier to brief.</p>
+            </div>
+            <span>{{ selected.quarterlyReviewCue }}</span>
+          </div>
+          <article class="next-action-panel">
+            <span>Recommended action</span>
+            <strong>{{ selected.nextBestActionLabel }}</strong>
+            <p>{{ selected.briefingQueueItem?.proofCue ?? selected.nextProofStep }}</p>
+          </article>
+          <div class="section-action-row">
+            <button
+              type="button"
+              class="primary-action"
+              (click)="openValueDrawer(selected.initiative.id)"
+            >
+              Add Value Item
+            </button>
+            <button
+              type="button"
+              class="secondary-action"
+              (click)="openImproveValueStory(selected)"
+            >
+              Improve value story
+            </button>
+          </div>
+        </section>
+
+        <section
+          class="detail-section edit-details-section"
+          [id]="workbenchPanelId('editDetails')"
+          role="tabpanel"
+          [attr.aria-labelledby]="workbenchTabId('editDetails')"
+          [hidden]="activeWorkbenchTab() !== 'editDetails'"
+        >
+          <div class="detail-section-header">
+            <div>
+              <h3>Edit details</h3>
+              <p>Dense roadmap fields are separated from the executive overview.</p>
+            </div>
+            <button
+              type="button"
+              class="secondary-action"
+              (click)="openEditInitiative(selected.initiative)"
+            >
+              Edit initiative fields
+            </button>
+          </div>
+          <div class="edit-detail-grid">
+            <article>
+              <span>Program</span>
+              <strong>{{ selected.program?.name ?? 'No program' }}</strong>
+            </article>
+            <article>
+              <span>Business area</span>
+              <strong>{{ selected.area?.name ?? 'Unassigned' }}</strong>
+            </article>
+            <article>
+              <span>Roadmap state</span>
+              <strong>{{ statusLabel(selected.initiative.status) }}</strong>
+            </article>
+            <article>
+              <span>Initiative type</span>
+              <strong>{{ typeLabel(selected.initiative.initiativeType) }}</strong>
+            </article>
+            <article>
+              <span>Sponsor</span>
+              <strong>{{ selected.initiative.sponsorName || 'Sponsor not captured' }}</strong>
+            </article>
+            <article>
+              <span>Beneficiary</span>
+              <strong>{{
+                selected.initiative.beneficiarySummary || 'Beneficiary not captured'
+              }}</strong>
+            </article>
+            <article>
+              <span>Start</span>
+              <strong>{{ selected.initiative.startDate }}</strong>
+            </article>
+            <article>
+              <span>End</span>
+              <strong>{{ selected.initiative.endDate || 'No end date' }}</strong>
+            </article>
+          </div>
+          <p class="edit-detail-description">
+            {{ selected.initiative.description || 'No initiative description captured yet.' }}
+          </p>
+        </section>
+      </div>
+
+      <aside
+        class="workbench-side-rail"
+        aria-label="Initiative readiness and coverage"
+        [hidden]="activeWorkbenchTab() === 'overview' || activeWorkbenchTab() === 'valueItems'"
+      >
+        @if (selected.briefingQueueItem; as briefing) {
+          <section
+            class="detail-section workbench-side-panel briefing-posture-panel"
+            id="initiative-briefing-posture"
+            [hidden]="activeWorkbenchTab() !== 'evidence'"
+          >
+            <div class="detail-section-header">
+              <h3>Briefing posture</h3>
+              <span>{{ briefing.stateLabel }}</span>
+            </div>
+            <p>{{ briefing.operationalConsequence }}</p>
+            <div class="briefing-posture-detail-grid">
+              <article>
+                <span>Missing value link</span>
+                <strong>{{ briefing.proofCue }}</strong>
+              </article>
+              <article>
+                <span>Value wording</span>
+                <strong>{{ briefing.claimLanguage }}</strong>
+              </article>
+              <article>
+                <span>Next proof step</span>
+                <strong>{{ briefing.nextProofStep }}</strong>
+              </article>
+              <article>
+                <span>Sponsor decision</span>
+                <strong>{{ briefing.recommendedExecutiveAction }}</strong>
+              </article>
+            </div>
+            <div class="chip-row">
+              @for (reason of briefing.reasons; track reason) {
+                <span class="catalog-chip briefing-chip">{{ reason }}</span>
+              }
+            </div>
+          </section>
+        }
+
+        @if (selected.governanceContext.hasContext) {
+          <section
+            class="detail-section workbench-side-panel governance-context-panel"
+            id="initiative-evidence-follow-up"
+            aria-label="Briefing support context"
+            [hidden]="activeWorkbenchTab() !== 'evidence'"
+          >
+            <div class="detail-section-header">
+              <h3>Proof follow-up</h3>
+              <span>
+                {{
+                  selected.governanceRecordCount
+                    ? selected.governanceRecordCount + ' saved'
+                    : 'Generated'
+                }}
+              </span>
+            </div>
+            @if (selected.governanceContext.persistedRecords.length) {
+              <div class="governance-record-list">
+                @for (record of selected.governanceContext.persistedRecords; track record.id) {
+                  <article
+                    class="governance-record-card"
+                    [class.resolved]="record.isResolved"
+                    [class.reopened]="record.isReopened"
+                  >
+                    <div class="badge-row">
+                      <span class="state-badge saved">Saved proof follow-up</span>
+                      <span>{{ record.issueLabel }}</span>
+                    </div>
+                    <h4>{{ record.title }}</h4>
+                    <p>{{ record.description }}</p>
+                    <div class="governance-record-grid">
+                      <article>
+                        <span>Review owner</span>
+                        <strong>{{ record.reviewOwnerLabel }}</strong>
+                      </article>
+                      <article>
+                        <span>Next review</span>
+                        <strong>{{ record.nextReviewLabel }}</strong>
+                      </article>
+                      <article>
+                        <span>Resolution posture</span>
+                        <strong>{{ record.resolutionPosture }}</strong>
+                      </article>
+                      <article>
+                        <span>Review urgency</span>
+                        <strong>{{ record.priorityLabel }}</strong>
+                      </article>
+                    </div>
+                    @if (record.reviewNote) {
+                      <p class="governance-review-note">
+                        <strong>Latest review note</strong>
+                        {{ record.reviewNote }}
+                      </p>
+                    }
+                    <p class="governance-next-step">
+                      <strong>Next proof step</strong>
+                      {{ record.recommendedNextStep }}
+                    </p>
+                    <small>{{ record.auditSummary }}</small>
+                  </article>
+                }
+              </div>
+            }
+            @if (selected.governanceContext.generatedGuidance; as guidance) {
+              <article class="governance-generated-card">
+                <div class="badge-row">
+                  <span class="state-badge generated">Suggested proof follow-up</span>
+                  <span>Review before briefing</span>
+                </div>
+                <h4>{{ guidance.title }}</h4>
+                <p>{{ guidance.description }}</p>
+                <p class="governance-next-step">
+                  <strong>{{ guidance.issueLabel }}</strong>
+                  {{ guidance.nextEvidenceStep }}
+                </p>
+              </article>
+            }
+            <a
+              class="secondary-action governance-context-action"
+              routerLink="/outcome-mapping"
+              [queryParams]="governanceContextParams(selected)"
+            >
+              Open proof guidance
+            </a>
+          </section>
+        }
+
+        @if (selected.releaseReadiness.isRelevant) {
+          <section
+            class="detail-section workbench-side-panel release-readiness-panel"
+            id="initiative-release-readiness"
+            [hidden]="activeWorkbenchTab() !== 'evidence'"
+          >
+            <div class="detail-section-header">
+              <h3>Aircraft release readiness</h3>
+              <span>{{ selected.releaseReadiness.evidenceLabel }}</span>
+            </div>
+            <p>{{ selected.releaseReadiness.summary }}</p>
+            <div class="chip-row">
+              @for (topic of selected.releaseReadiness.topics.slice(0, 4); track topic.key) {
+                <span class="catalog-chip release-chip">{{ topic.reason }}</span>
+              }
+            </div>
+            @if (selected.releaseReadiness.relatedValueItems.length) {
+              <div class="release-proof-list">
+                @for (
+                  item of selected.releaseReadiness.relatedValueItems.slice(0, 3);
+                  track item.id
+                ) {
+                  <button
+                    type="button"
+                    class="relation-card release-proof-card"
+                    (click)="openValueDrawer(selected.initiative.id, item.id)"
+                  >
+                    <span>{{ item.reason }}</span>
+                    <strong>{{ item.title }}</strong>
+                    <em>{{ item.evidenceLabel }}</em>
+                  </button>
+                }
+              </div>
+            }
+            <p class="release-next-proof">{{ selected.releaseReadiness.nextProofStep }}</p>
+          </section>
+        }
+
+        @if (selected.materialReadiness.isRelevant) {
+          <section
+            class="detail-section workbench-side-panel material-readiness-panel"
+            id="initiative-material-readiness"
+            [hidden]="activeWorkbenchTab() !== 'evidence'"
+          >
+            <div class="detail-section-header">
+              <h3>Supply / material readiness</h3>
+              <span>{{ selected.materialReadiness.evidenceLabel }}</span>
+            </div>
+            <p>{{ selected.materialReadiness.summary }}</p>
+            <div class="chip-row">
+              @for (topic of selected.materialReadiness.topics.slice(0, 4); track topic.key) {
+                <span class="catalog-chip material-chip">{{ topic.reason }}</span>
+              }
+            </div>
+            @if (selected.materialReadiness.topicGroups.length) {
+              <div class="material-proof-groups">
+                @for (
+                  group of selected.materialReadiness.topicGroups.slice(0, 3);
+                  track group.topic.key
+                ) {
+                  <div class="material-proof-group">
+                    <span>{{ group.topic.reason }}</span>
+                    @for (item of group.items; track item.id) {
+                      <button
+                        type="button"
+                        class="relation-card material-proof-card"
+                        (click)="openValueDrawer(selected.initiative.id, item.id)"
+                      >
+                        <strong>{{ item.title }}</strong>
+                        <em>{{ item.evidenceLabel }}</em>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+            <p class="material-next-proof">{{ selected.materialReadiness.nextProofStep }}</p>
+            <div class="material-panel-actions">
+              <a
+                class="secondary-action"
+                [routerLink]="['/programs', selected.initiative.programId]"
+                >Open program</a
+              >
+              <a
+                class="secondary-action"
+                routerLink="/timeline"
+                [queryParams]="timelineContextParams(selected)"
+              >
+                Timeline context
+              </a>
+            </div>
+          </section>
+        }
+
+        @if (selected.engineeringReadiness.isRelevant) {
+          <section
+            class="detail-section workbench-side-panel engineering-readiness-panel"
+            id="initiative-engineering-readiness"
+            [hidden]="activeWorkbenchTab() !== 'evidence'"
+          >
+            <div class="detail-section-header">
+              <h3>Manufacturing engineering</h3>
+              <span>{{ selected.engineeringReadiness.evidenceLabel }}</span>
+            </div>
+            <p>{{ selected.engineeringReadiness.summary }}</p>
+            <div class="chip-row">
+              @for (topic of selected.engineeringReadiness.topics.slice(0, 4); track topic.key) {
+                <span class="catalog-chip engineering-chip">{{ topic.reason }}</span>
+              }
+            </div>
+            @if (selected.engineeringReadiness.topicGroups.length) {
+              <div class="engineering-proof-groups">
+                @for (
+                  group of selected.engineeringReadiness.topicGroups.slice(0, 3);
+                  track group.topic.key
+                ) {
+                  <div class="engineering-proof-group">
+                    <span>{{ group.topic.reason }}</span>
+                    @for (item of group.items; track item.id) {
+                      <button
+                        type="button"
+                        class="relation-card engineering-proof-card"
+                        (click)="openValueDrawer(selected.initiative.id, item.id)"
+                      >
+                        <strong>{{ item.title }}</strong>
+                        <em>{{ item.evidenceLabel }}</em>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+            <p class="engineering-risk-cue">
+              {{ selected.engineeringReadiness.dependencyRiskCue }}
+            </p>
+            <p class="engineering-next-proof">{{ selected.engineeringReadiness.nextProofStep }}</p>
+            <div class="engineering-panel-actions">
+              <a
+                class="secondary-action"
+                [routerLink]="['/programs', selected.initiative.programId]"
+                >Open program</a
+              >
+              <a
+                class="secondary-action"
+                routerLink="/timeline"
+                [queryParams]="timelineContextParams(selected)"
+              >
+                Timeline context
+              </a>
+            </div>
+          </section>
+        }
+
+        @if (selected.financeConfidence.isFinanciallyRelevant) {
+          <section
+            class="detail-section workbench-side-panel finance-confidence-panel"
+            [attr.data-state]="selected.financeConfidence.state"
+            id="initiative-finance-confidence"
+            [hidden]="activeWorkbenchTab() !== 'evidence'"
+          >
+            <div class="detail-section-header">
+              <h3>Finance confidence</h3>
+              <span>{{ selected.financeConfidence.label }}</span>
+            </div>
+            <p>{{ selected.financeConfidence.summary }}</p>
+            <div class="finance-confidence-detail-grid">
+              <article>
+                <span>Value wording</span>
+                <strong>{{ selected.financeConfidence.claimLanguage }}</strong>
+              </article>
+              <article>
+                <span>Proof needed</span>
+                <strong>{{ selected.financeConfidence.proofNeeded }}</strong>
+              </article>
+              <article>
+                <span>Next proof step</span>
+                <strong>{{ selected.financeConfidence.nextProofStep }}</strong>
+              </article>
+              <article>
+                <span>Financial claim support</span>
+                <strong
+                  >{{ selected.financeConfidence.relatedValueItemIds.length }} proof point{{
+                    selected.financeConfidence.relatedValueItemIds.length === 1 ? '' : 's'
+                  }}
+                  / {{ selected.financeConfidence.financialClaimCount }} claim{{
+                    selected.financeConfidence.financialClaimCount === 1 ? '' : 's'
+                  }}</strong
+                >
+              </article>
+            </div>
+          </section>
+        }
+
+        <section
+          class="detail-section workbench-side-panel"
+          id="initiative-outcomes"
+          [hidden]="activeWorkbenchTab() !== 'editDetails'"
+        >
+          <div class="detail-section-header">
+            <h3>Business outcome coverage</h3>
+            <span>{{ selected.readiness.summary }}</span>
+          </div>
+          <p>
+            {{ selected.evidenceSummary }}. Keep forecast, validation, and source proof states
+            visible before using this in an executive brief.
+          </p>
+          <div class="chip-row">
+            @for (chip of selected.allOutcomeChips; track chip.id) {
+              <span class="catalog-chip outcome-chip">{{ chip.label }}</span>
+            }
+            @if (!selected.allOutcomeChips.length) {
+              <span class="catalog-chip quiet">No outcome or operating signal yet</span>
+            }
+          </div>
+        </section>
+
+        <section
+          class="detail-section workbench-side-panel"
+          [hidden]="activeWorkbenchTab() !== 'editDetails'"
+        >
+          <div class="detail-section-header">
+            <h3>Value type coverage</h3>
+            <span>{{ selected.valueTypes.length }} types</span>
+          </div>
+          <div class="chip-row">
+            @for (chip of selected.valueTypes; track chip.id) {
+              <span class="catalog-chip value-chip"
+                >{{ chip.label }}
+                @if (chip.count) {
+                  <strong>{{ chip.count }}</strong>
+                }
+              </span>
+            }
+            @if (!selected.valueTypes.length) {
+              <span class="catalog-chip quiet">Add a proof point to establish coverage</span>
+            }
+          </div>
+        </section>
+
+        <section
+          class="detail-section workbench-side-panel"
+          id="initiative-relationships"
+          [hidden]="activeWorkbenchTab() !== 'editDetails'"
+        >
+          <div class="detail-section-header">
+            <h3>Roadmap relationships</h3>
+            <span>{{ selected.childInitiatives.length }} child initiatives</span>
+          </div>
+          <div class="relationship-list">
+            @if (selected.parent) {
+              <button type="button" class="relation-card" (click)="openDetail(selected.parent.id)">
+                <span>Parent initiative</span>
+                <strong>{{ selected.parent.title }}</strong>
+              </button>
+            }
+            @for (child of selected.childInitiatives; track child.id) {
+              <button type="button" class="relation-card" (click)="openDetail(child.id)">
+                <span>Child initiative</span>
+                <strong>{{ child.title }}</strong>
+              </button>
+            }
+            @for (related of selected.relatedInitiatives; track related.initiative.id) {
+              <button
+                type="button"
+                class="relation-card"
+                (click)="openDetail(related.initiative.id)"
+              >
+                <span>{{ related.reason }}</span>
+                <strong>{{ related.initiative.title }}</strong>
+                <em>{{ related.program?.name ?? 'No program' }}</em>
+              </button>
+            }
+            @if (
+              !selected.parent &&
+              !selected.childInitiatives.length &&
+              !selected.relatedInitiatives.length
+            ) {
+              <p class="empty-copy">
+                No parent, child, or related initiative context is mapped yet.
+              </p>
+            }
+            <div class="relationship-action-row">
+              <a
+                class="secondary-action"
+                [routerLink]="['/programs', selected.initiative.programId]"
+                >Open program</a
+              >
+              <a
+                class="secondary-action"
+                routerLink="/timeline"
+                [queryParams]="timelineContextParams(selected)"
+              >
+                Open timeline context
+              </a>
+            </div>
+          </div>
+        </section>
+      </aside>
+    </div>
+
+    <footer class="detail-footer-actions" [hidden]="activeWorkbenchTab() === 'overview'">
+      <button
+        type="button"
+        class="secondary-action"
+        (click)="openEditInitiative(selected.initiative)"
+      >
+        Edit Initiative
+      </button>
+      <button
+        type="button"
+        class="primary-action"
+        (click)="openValueDrawer(selected.initiative.id)"
+      >
+        Add Value Item
+      </button>
+      <button type="button" class="secondary-action" (click)="openImproveValueStory(selected)">
+        Link KPI / Metric
+      </button>
+      <button type="button" class="link-action" (click)="closeDetail()">Close</button>
+    </footer>
+  </aside>
+}
+
+@if (programEditorOpen()) {
+  <div class="catalog-drawer-backdrop" (click)="closeProgramDrawer()"></div>
+  <aside class="catalog-editor-panel" aria-label="Create program">
+    <form (ngSubmit)="saveProgram()" novalidate>
+      <header>
+        <div>
+          <p class="eyebrow">New Program</p>
+          <h2>Program value workspace</h2>
+        </div>
+        <button
+          type="button"
+          class="icon-button"
+          (click)="closeProgramDrawer()"
+          aria-label="Close program drawer"
+        >
+          Close
+        </button>
+      </header>
+      <label>
+        Program name
+        <input name="programName" [(ngModel)]="programForm.name" />
+        @if (programErrors().name) {
+          <small>{{ programErrors().name }}</small>
+        }
+      </label>
+      <label>
+        Business area
+        <select
+          name="programBusinessArea"
+          [(ngModel)]="programForm.businessAreaId"
+          (change)="syncProgramAreaDefaults()"
+        >
+          @for (area of businessAreas(); track area.id) {
+            <option [value]="area.id">{{ area.name }}</option>
+          }
+        </select>
+        @if (programErrors().businessAreaId) {
+          <small>{{ programErrors().businessAreaId }}</small>
+        }
+      </label>
+      <label>
+        Objective / business outcome
+        <textarea name="programObjective" rows="3" [(ngModel)]="programForm.objective"></textarea>
+        @if (programErrors().objective) {
+          <small>{{ programErrors().objective }}</small>
+        }
+      </label>
+      <label>
+        Description
+        <textarea
+          name="programDescription"
+          rows="3"
+          [(ngModel)]="programForm.description"
+        ></textarea>
+      </label>
+      <div class="editor-grid">
+        <label>
+          Owner
+          <input name="programOwner" [(ngModel)]="programForm.ownerName" />
+        </label>
+        <label>
+          Sponsor
+          <input name="programSponsor" [(ngModel)]="programForm.sponsorName" />
+        </label>
+      </div>
+      <div class="editor-grid">
+        <label>
+          Start date
+          <input type="date" name="programStartDate" [(ngModel)]="programForm.startDate" />
+        </label>
+        <label>
+          Target end date
+          <input type="date" name="programEndDate" [(ngModel)]="programForm.endDate" />
+        </label>
+      </div>
+      @if (programErrors().dateRange) {
+        <p class="form-error">{{ programErrors().dateRange }}</p>
+      }
+      <div class="editor-grid">
+        <label>
+          Roadmap state
+          <select name="programStatus" [(ngModel)]="programForm.status">
+            @for (status of programStatusOptions; track status) {
+              <option [value]="status">{{ statusLabel(status) }}</option>
+            }
+          </select>
+        </label>
+        <label>
+          Strategic theme
+          <input name="programStrategicTheme" [(ngModel)]="programForm.strategicTheme" />
+        </label>
+      </div>
+      @if (programSaveError()) {
+        <p class="form-error">{{ programSaveError() }}</p>
+      }
+      <footer>
+        <button type="button" class="secondary-action" (click)="closeProgramDrawer()">
+          Cancel
+        </button>
+        <button type="submit" class="primary-action" [disabled]="programSaving()">
+          {{ programSaving() ? 'Saving...' : 'Create program' }}
+        </button>
+      </footer>
+    </form>
+  </aside>
+}
+
+@if (initiativeEditorOpen()) {
+  <div class="catalog-drawer-backdrop" (click)="closeInitiativeEditor()"></div>
+  <aside class="catalog-editor-panel" aria-label="Create or edit initiative">
+    <form (ngSubmit)="saveInitiative()" novalidate>
+      <header>
+        <div>
+          <p class="eyebrow">{{ initiativeDrawerEyebrow() }}</p>
+          <h2>{{ initiativeDrawerTitle() }}</h2>
+        </div>
+        <button
+          type="button"
+          class="icon-button"
+          (click)="closeInitiativeEditor()"
+          aria-label="Close initiative drawer"
+        >
+          Close
+        </button>
+      </header>
+      <section class="guided-initiative-flow">
+        <div class="guided-initiative-intro">
+          <span>Guided capture</span>
+          <p>
+            Frame the operating problem, expected business outcome, and timing first. Roadmap
+            mechanics stay available below.
+          </p>
+        </div>
+        <label>
+          Program
+          <select
+            name="initiativeProgram"
+            [(ngModel)]="initiativeForm.programId"
+            (change)="syncInitiativeProgramDefaults()"
+          >
+            @for (program of programs(); track program.id) {
+              <option [value]="program.id">{{ program.name }}</option>
+            }
+          </select>
+          @if (initiativeErrors().programId) {
+            <small>{{ initiativeErrors().programId }}</small>
+          }
+        </label>
+        <label>
+          Initiative title
+          <input
+            name="initiativeTitle"
+            [(ngModel)]="initiativeForm.title"
+            placeholder="Material readiness recovery for final assembly"
+          />
+          @if (initiativeErrors().title) {
+            <small>{{ initiativeErrors().title }}</small>
+          }
+        </label>
+        <label>
+          Business problem / opportunity
+          <textarea
+            name="initiativeDescription"
+            rows="3"
+            [(ngModel)]="initiativeForm.description"
+            placeholder="What operating constraint, risk, or opportunity is this work addressing?"
+          ></textarea>
+        </label>
+        <label>
+          Expected outcome
+          <input
+            name="initiativeBeneficiary"
+            [(ngModel)]="initiativeForm.beneficiarySummary"
+            placeholder="Who benefits, and what changes for them?"
+          />
+        </label>
+        <div class="editor-grid">
+          <label>
+            Time horizon start
+            <input type="date" name="initiativeStartDate" [(ngModel)]="initiativeForm.startDate" />
+          </label>
+          <label>
+            Target outcome window
+            <input type="date" name="initiativeEndDate" [(ngModel)]="initiativeForm.endDate" />
+          </label>
+        </div>
+        @if (initiativeErrors().dateRange) {
+          <p class="form-error">{{ initiativeErrors().dateRange }}</p>
+        }
+        <section class="suggested-outcome-panel">
+          <div>
+            <span>Suggested value category / KPI tags</span>
+            <p>{{ initiativeSuggestionReason() }}</p>
+          </div>
+          <div class="chip-row">
+            <span class="catalog-chip quiet"
+              >Value area: {{ areaName(initiativeForm.businessAreaId) }}</span
+            >
+            @for (outcome of initiativeSuggestedOutcomes(); track outcome.id) {
+              <span class="catalog-chip outcome-chip">Business Outcome: {{ outcome.name }}</span>
+            }
+            @for (indicator of initiativeSuggestedIndicators(); track indicator.id) {
+              <span class="catalog-chip">KPI tag: {{ indicator.name }}</span>
+            }
+            <span class="catalog-chip quiet">Add outcome link later</span>
+          </div>
+        </section>
+      </section>
+      <details class="initiative-advanced-fields">
+        <summary>
+          <span>Advanced details</span>
+          <strong>Parent, roadmap state, business area, sponsor</strong>
+        </summary>
+        <div class="editor-grid">
+          <label>
+            Parent initiative
+            <select name="initiativeParent" [(ngModel)]="initiativeForm.parentInitiativeId">
+              <option [ngValue]="null">Top-level initiative</option>
+              @for (initiative of parentInitiativeOptions(); track initiative.id) {
+                <option [value]="initiative.id">{{ initiative.title }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            Type
+            <select name="initiativeType" [(ngModel)]="initiativeForm.initiativeType">
+              @for (type of initiativeTypeOptions; track type) {
+                <option [value]="type">{{ typeLabel(type) }}</option>
+              }
+            </select>
+          </label>
+        </div>
+        <div class="editor-grid">
+          <label>
+            Roadmap state
+            <select name="initiativeStatus" [(ngModel)]="initiativeForm.status">
+              @for (status of initiativeStatusOptions; track status) {
+                <option [value]="status">{{ statusLabel(status) }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            Business area
+            <select name="initiativeBusinessArea" [(ngModel)]="initiativeForm.businessAreaId">
+              @for (area of businessAreas(); track area.id) {
+                <option [value]="area.id">{{ area.name }}</option>
+              }
+            </select>
+            @if (initiativeErrors().businessAreaId) {
+              <small>{{ initiativeErrors().businessAreaId }}</small>
+            }
+          </label>
+        </div>
+        <label>
+          Sponsor
+          <input name="initiativeSponsor" [(ngModel)]="initiativeForm.sponsorName" />
+        </label>
+      </details>
+      @if (initiativeSaveError()) {
+        <p class="form-error">{{ initiativeSaveError() }}</p>
+      }
+      <footer>
+        <button type="button" class="secondary-action" (click)="closeInitiativeEditor()">
+          Cancel
+        </button>
+        <button type="submit" class="primary-action" [disabled]="initiativeSaving()">
+          {{ initiativeSaving() ? 'Saving...' : 'Save initiative' }}
+        </button>
+      </footer>
+    </form>
+  </aside>
+}
+
+@if (createdInitiativePrompt(); as createdInitiative) {
+  <section class="creation-followup-toast" role="status" aria-live="polite">
+    <div>
+      <span>Initiative created</span>
+      <strong>{{ createdInitiative.title }}</strong>
+      <p>Add the first incremental value item to show what value lands over time.</p>
+    </div>
+    <button
+      type="button"
+      class="primary-action"
+      (click)="addFirstValueItemForCreatedInitiative(createdInitiative.id)"
+    >
+      Add first proof point
+    </button>
+    <button type="button" class="secondary-action" (click)="dismissCreatedInitiativePrompt()">
+      Later
+    </button>
+  </section>
+}
+
+@if (valueDrawerOpen()) {
+  <ivt-value-entry-drawer
+    [programs]="valueDrawerPrograms()"
+    [initiatives]="valueDrawerInitiatives()"
+    [categories]="categories()"
+    [subTypes]="subTypes()"
+    [templates]="templates()"
+    [kpis]="kpis()"
+    [selectedInitiativeId]="selectedValueInitiativeId()"
+    [selectedDate]="selectedValueDate()"
+    [valueItem]="selectedValueItem()"
+    [contextLabel]="valueDrawerContextLabel()"
+    [contextHelperText]="valueDrawerContextHelperText()"
+    [outcomeContext]="valueDrawerOutcomeContext()"
+    (closed)="closeValueDrawer()"
+    (saved)="handleValueSaved()"
+    (savedAndContinue)="handleValueSavedAndContinue()"
+  ></ivt-value-entry-drawer>
+}

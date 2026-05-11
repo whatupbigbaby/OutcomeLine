@@ -1,0 +1,340 @@
+<main class="kpi-map-page">
+  <section class="page-header">
+    <div>
+      <p class="eyebrow">KPI / Metric value movement</p>
+      <h1>Metrics tied to roadmap value</h1>
+      <p class="subtitle">
+        See how Programs, Initiatives, and Value Items support source-owned business outcomes.
+        OutcomeLine connects roadmap work to KPI / Metric signals without inventing baselines, deltas,
+        ROI, or ownership of the source measurement.
+      </p>
+    </div>
+    <div class="header-actions">
+      <a routerLink="/benefits">Open Metrics</a>
+      <a routerLink="/outcome-mapping" [queryParams]="summaryBriefingReadinessQuery()">
+        Review Missing Links
+      </a>
+    </div>
+  </section>
+
+  @if (loading()) {
+    <section class="loading-shell" aria-label="Loading KPI contribution map">
+      <div></div>
+      <div></div>
+      <div></div>
+    </section>
+  } @else if (error()) {
+    <section class="empty-state">
+      <p class="eyebrow">Contribution map unavailable</p>
+      <h2>Refresh the KPI contribution view</h2>
+      <p>{{ error() }}</p>
+      <button type="button" (click)="load()">Refresh KPI map</button>
+    </section>
+  } @else {
+    <section class="executive-summary" aria-label="KPI contribution summary">
+      <div>
+        <p class="eyebrow">Executive readout</p>
+        <h2>Which measurable outcomes are tied to roadmap value?</h2>
+        <p>
+          Only metrics with mapped roadmap value are shown by default. Unlinked metric records stay
+          backstage until a Program, Initiative, or Value Item explains the value movement.
+        </p>
+      </div>
+      <div class="summary-strip">
+        <article>
+          <span>Metrics linked to value</span>
+          <strong>{{ summary().mappedKpis }}</strong>
+          <p>KPI / Metric records with at least one roadmap value path.</p>
+        </article>
+        <article>
+          <span>Linked Programs</span>
+          <strong>{{ summary().linkedPrograms }}</strong>
+          <p>Programs with value items connected to operational measures.</p>
+        </article>
+        <article>
+          <span>Recent Value Items</span>
+          <strong>{{ summary().recentValueItems }}</strong>
+          <p>Delivered value items supporting source-owned metrics.</p>
+        </article>
+        <article>
+          <span>Upcoming Value Items</span>
+          <strong>{{ summary().upcomingValueItems }}</strong>
+          <p>Expected value items forecasting where measures may be supported.</p>
+        </article>
+      </div>
+    </section>
+
+    <details class="map-toolbar" aria-label="KPI metric filters">
+      <summary>Refine metric list</summary>
+      <div>
+        <label>
+          <span>KPI / Metric family</span>
+          <select [ngModel]="selectedFamily()" (ngModelChange)="updateFamily($event)">
+            <option value="all">All metric families</option>
+            @for (family of families(); track family) {
+              <option [value]="family">{{ family }}</option>
+            }
+          </select>
+        </label>
+
+        <label>
+          <span>Value timing</span>
+          <select [ngModel]="selectedTiming()" (ngModelChange)="updateTiming($event)">
+            <option value="all">Recent and upcoming</option>
+            <option value="recent">Recent only</option>
+            <option value="upcoming">Upcoming only</option>
+          </select>
+        </label>
+
+        @if (selectedFamily() !== 'all' || selectedTiming() !== 'all') {
+          <button type="button" (click)="clearFilters()">Clear filters</button>
+        }
+      </div>
+      @if (summary().hiddenKpis) {
+        <p>
+          {{ summary().hiddenKpis }} unlinked metric
+          {{ summary().hiddenKpis === 1 ? 'record is' : 'records are' }} hidden from the executive
+          surface until value links are mapped.
+        </p>
+      }
+    </details>
+
+    @if (unlinkedRows().length) {
+      <details class="unlinked-handoff" aria-label="Value link support for unlinked KPI records">
+        <summary>Value link support for unlinked KPI / Metric records</summary>
+        <div class="unlinked-handoff-grid">
+          <section>
+            <span>Unlinked records</span>
+            <strong>{{ unlinkedRows().length }}</strong>
+            <p>
+              These KPI / Metric records are not executive-ready because no roadmap Value Item
+              explains the value link yet.
+            </p>
+          </section>
+          <section>
+            <span>What makes them brief-ready</span>
+            <strong>Program + Initiative + Value Item + KPI / Metric</strong>
+            <p>
+              Add a business value statement, source-owned metric context, and at least one recent
+              or upcoming Value Item before moving the record onto the executive card grid.
+            </p>
+          </section>
+          <section>
+            <span>Missing value link handoff</span>
+            <strong>Briefing Readiness</strong>
+            <p>
+              Use Briefing Readiness to close missing KPI / Metric links without exposing unmapped
+              records as ready for leadership.
+            </p>
+            <a routerLink="/outcome-mapping" [queryParams]="summaryBriefingReadinessQuery()">
+              Open Briefing Readiness
+            </a>
+          </section>
+        </div>
+        <div class="unlinked-list" aria-label="Unlinked KPI records hidden from executive cards">
+          @for (row of unlinkedRows().slice(0, 5); track row.kpi.id) {
+            <article>
+              <strong>{{ row.kpi.kpiName }}</strong>
+              <span>{{ row.businessAreaLabel }}</span>
+              <p>{{ unlinkedBriefingNeed(row) }}</p>
+            </article>
+          }
+        </div>
+      </details>
+    }
+
+    <section class="kpi-map-grid" aria-label="KPI contribution paths">
+      @for (row of filteredRows(); track row.kpi.id) {
+        <article class="kpi-card executive-card" [attr.data-status]="metricStatusTone(row)">
+          <header class="executive-card-header">
+            <div class="executive-card-identity">
+              <p class="eyebrow executive-card-eyebrow">
+                KPI / Metric / {{ row.businessAreaLabel }}
+              </p>
+              <h2 class="executive-card-title">{{ row.kpi.kpiName }}</h2>
+              <p class="executive-card-business-value">{{ row.movementSummary }}</p>
+            </div>
+            <span class="executive-card-status" [attr.data-status]="metricStatusTone(row)">
+              {{ metricStatusLabel(row) }}
+            </span>
+          </header>
+
+          <p class="metric-description">{{ row.kpi.description }}</p>
+          <p class="source-caveat">{{ sourceSystemCaveat(row) }}</p>
+
+          <div
+            class="movement-panel executive-card-consequence"
+            aria-label="Current trend or forecast"
+          >
+            <span>Current trend / forecast</span>
+            <strong>{{ row.movementLabel }}</strong>
+            <p>{{ trendInterpretation(row) }}</p>
+          </div>
+
+          @if (hasMissingValueLinks(row)) {
+            <section class="missing-link-panel" aria-label="Missing value link handoff">
+              <span>Missing value link</span>
+              <strong>{{ missingValueLinkHandoff(row) }}</strong>
+              <a routerLink="/outcome-mapping" [queryParams]="briefingReadinessQuery(row)">
+                Open Briefing Readiness
+              </a>
+            </section>
+          }
+
+          <div class="path-groups executive-card-cues">
+            <section class="executive-card-cue" aria-label="Linked programs">
+              <span>Linked Programs</span>
+              <div>
+                @for (program of row.programs.slice(0, 4); track program.id) {
+                  <a
+                    [routerLink]="['/programs', program.id]"
+                    [queryParams]="programContextQuery(row, program.id)"
+                  >
+                    {{ program.name }}
+                  </a>
+                }
+              </div>
+            </section>
+
+            <section class="executive-card-cue" aria-label="Linked initiatives">
+              <span>Linked Initiatives</span>
+              <div>
+                @for (initiative of row.initiatives.slice(0, 4); track initiative.id) {
+                  <a routerLink="/initiatives" [queryParams]="initiativeContextQuery(row, initiative.id)">
+                    {{ initiative.name }}
+                  </a>
+                }
+              </div>
+            </section>
+          </div>
+
+          <div class="value-columns" aria-label="Recent and upcoming value items">
+            <section>
+              <div class="section-heading">
+                <span>Recent Value Items</span>
+                <strong>{{ row.recentValueItems.length }}</strong>
+              </div>
+              <div class="value-path-list">
+                @for (path of row.recentValueItems.slice(0, 3); track path.valueItemId) {
+                  <article>
+                    <span>{{ path.dateLabel }}</span>
+                    <strong>{{ path.valueItemTitle }}</strong>
+                    <small>{{ valuePathContext(path) }}</small>
+                    <p>{{ path.outcomeStatement }}</p>
+                    <div class="path-actions">
+                      @if (path.programId) {
+                        <a
+                          [routerLink]="['/programs', path.programId]"
+                          [queryParams]="pathProgramQuery(path)"
+                          fragment="program-value-proof"
+                          >Program</a
+                        >
+                      }
+                      @if (path.initiativeId) {
+                        <a
+                          routerLink="/initiatives"
+                          [queryParams]="pathInitiativeQuery(path)"
+                        >
+                          Initiative
+                        </a>
+                      }
+                      <a routerLink="/timeline" [queryParams]="timelineQuery(path)">Timeline</a>
+                    </div>
+                  </article>
+                } @empty {
+                  <p>
+                    No recent Value Items linked to this metric yet. Leaders can see the metric,
+                    but not the delivered roadmap value behind it. Next: link a delivered Value
+                    Item when one exists.
+                  </p>
+                }
+              </div>
+            </section>
+
+            <section>
+              <div class="section-heading">
+                <span>Upcoming Value Items</span>
+                <strong>{{ row.upcomingValueItems.length }}</strong>
+              </div>
+              <div class="value-path-list">
+                @for (path of row.upcomingValueItems.slice(0, 3); track path.valueItemId) {
+                  <article>
+                    <span>{{ path.dateLabel }}</span>
+                    <strong>{{ path.valueItemTitle }}</strong>
+                    <small>{{ valuePathContext(path) }}</small>
+                    <p>{{ path.outcomeStatement }}</p>
+                    <div class="path-actions">
+                      @if (path.programId) {
+                        <a
+                          [routerLink]="['/programs', path.programId]"
+                          [queryParams]="pathProgramQuery(path)"
+                          fragment="program-value-proof"
+                          >Program</a
+                        >
+                      }
+                      @if (path.initiativeId) {
+                        <a
+                          routerLink="/initiatives"
+                          [queryParams]="pathInitiativeQuery(path)"
+                        >
+                          Initiative
+                        </a>
+                      }
+                      <a routerLink="/timeline" [queryParams]="timelineQuery(path)">Timeline</a>
+                    </div>
+                  </article>
+                } @empty {
+                  <p>
+                    No upcoming Value Items linked to this metric yet. The review cannot show where
+                    roadmap work may influence this source-owned signal next. Next: link the next
+                    expected Value Item.
+                  </p>
+                }
+              </div>
+            </section>
+          </div>
+
+          <details class="support-detail">
+            <summary>Briefing support: source proof and value paths</summary>
+            <p>{{ supportSummary(row) }}</p>
+            <p class="metric-source-context">
+              Family: {{ row.family }} / {{ sourceSystemCaveat(row) }}
+            </p>
+            <div class="readiness-mix" aria-label="Briefing readiness mix">
+              <span
+                ><strong>{{ row.mix.validated }}</strong> Delivered</span
+              >
+              <span
+                ><strong>{{ row.mix.forecast }}</strong> Upcoming</span
+              >
+              <span
+                ><strong>{{ row.mix.needsEvidence }}</strong> Missing value link</span
+              >
+            </div>
+            <div class="support-paths">
+              @for (path of row.valueItems.slice(0, 5); track path.valueItemId) {
+                <div [attr.data-readiness]="path.readiness">
+                  <span>{{ path.timingLabel }} - {{ path.readinessLabel }}</span>
+                  <strong>{{ path.valueItemTitle }}</strong>
+                  @if (path.programName || path.initiativeName) {
+                    <p>
+                      {{ path.programName || 'Program not linked' }} >
+                      {{ path.initiativeName || 'Initiative not linked' }}
+                    </p>
+                  }
+                </div>
+              }
+            </div>
+          </details>
+        </article>
+      } @empty {
+        <section class="empty-state">
+          <p class="eyebrow">No KPI / Metric paths match</p>
+          <h2>{{ briefingEmptyState('kpiMetricNoRoadmapValue').title }}</h2>
+          <p>{{ briefingEmptyStateDescription('kpiMetricNoRoadmapValue') }}</p>
+          <button type="button" (click)="clearFilters()">Clear filters</button>
+        </section>
+      }
+    </section>
+  }
+</main>

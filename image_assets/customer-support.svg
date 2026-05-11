@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-labelledby="title">
+  <title>Customer Support</title>
+  <desc>Headset with check badge to represent customer support effectiveness.</desc>
+
+  <path d="M6.5 12a5.5 5.5 0 0 1 11 0"/>
+  <rect x="5" y="12" width="2.5" height="5" rx="1"/>
+  <rect x="16.5" y="12" width="2.5" height="5" rx="1"/>
+  <path d="M7.5 18h6a3 3 0 0 0 3-3"/>
+  <path d="M13.5 18h2.8"/>
+  <circle cx="18.5" cy="7.5" r="3"/>
+  <path d="m17.2 7.5 0.8 0.8 1.4-1.8"/>
+
+</svg>

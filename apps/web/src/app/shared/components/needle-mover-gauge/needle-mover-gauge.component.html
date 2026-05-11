@@ -1,0 +1,80 @@
+<div
+  class="needle-mover-gauge"
+  [ngClass]="hostClasses"
+  [style.--needle-color]="activeColor"
+  role="slider"
+  tabindex="0"
+  [attr.aria-label]="labelledBy"
+  [attr.aria-valuemin]="0"
+  [attr.aria-valuemax]="10"
+  [attr.aria-valuenow]="scoreText"
+  [attr.aria-valuetext]="ariaValueText"
+  [attr.aria-readonly]="readOnly || !interactive ? 'true' : null"
+  [attr.aria-disabled]="disabled ? 'true' : null"
+  [attr.aria-invalid]="error ? 'true' : null"
+  (keydown)="onKeydown($event)"
+>
+  <svg
+    #gaugeSvg
+    class="gauge-svg"
+    viewBox="0 0 320 200"
+    role="presentation"
+    (pointerdown)="onPointerDown($event)"
+    (pointermove)="onPointerMove($event)"
+    (pointerup)="onPointerUp($event)"
+    (pointercancel)="onPointerCancel($event)"
+  >
+    <defs>
+      <linearGradient [id]="gradientId" x1="12%" y1="82%" x2="88%" y2="82%">
+        @for (stop of gradientStops; track stop.score) {
+          <stop [attr.offset]="stop.score * 10 + '%'" [attr.stop-color]="stop.color" />
+        }
+      </linearGradient>
+      <filter id="needle-soft-shadow" x="-20%" y="-20%" width="140%" height="140%">
+        <feDropShadow dx="0" dy="7" stdDeviation="5" flood-color="#0F172A" flood-opacity="0.16" />
+      </filter>
+    </defs>
+
+    <path class="track-hit-zone" [attr.d]="hitPath"></path>
+    <path class="track-arc" [attr.d]="trackPath"></path>
+    <path class="active-arc" [attr.d]="activePath" [attr.stroke]="'url(#' + gradientId + ')'"></path>
+
+    @if (showTicks) {
+      <g class="tick-layer">
+        @for (tick of ticks; track tick.score) {
+          <line
+            [class.major]="tick.major"
+            [attr.x1]="tick.x1"
+            [attr.y1]="tick.y1"
+            [attr.x2]="tick.x2"
+            [attr.y2]="tick.y2"
+          ></line>
+        }
+      </g>
+    }
+
+    <g class="needle-layer" [attr.transform]="needleTransform">
+      <path class="needle" d="M 160 155 L 166 160 L 160 62 L 154 160 Z"></path>
+      <circle class="needle-cap" cx="160" cy="160" r="15"></circle>
+      <circle class="needle-core" cx="160" cy="160" r="6"></circle>
+    </g>
+  </svg>
+
+  <div class="score-center" aria-hidden="true">
+    <strong>{{ scoreText }}</strong>
+    <span>Impact Index</span>
+    <em>{{ bandLabel }}</em>
+  </div>
+
+  @if (showLabels) {
+    <div class="score-anchors" aria-hidden="true">
+      <span>0.0 Low</span>
+      <span>Business impact</span>
+      <span>10.0 strongest index</span>
+    </div>
+  }
+
+  @if (error) {
+    <p class="score-error">{{ error }}</p>
+  }
+</div>

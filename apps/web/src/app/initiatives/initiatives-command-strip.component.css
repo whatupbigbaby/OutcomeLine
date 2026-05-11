@@ -1,0 +1,119 @@
+.catalog-rollup-grid {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(140px, 1fr));
+  gap: 0.55rem;
+  min-width: 0;
+}
+
+.catalog-executive-summary {
+  grid-column: 1 / -1;
+  max-width: 92ch;
+  margin: -0.15rem 0 0;
+  color: var(--text);
+  font-size: 0.94rem;
+  font-weight: 820;
+  line-height: 1.45;
+}
+
+.catalog-rollup-card {
+  --panel-gap: 0.18rem;
+  --panel-padding: 0.68rem 0.7rem;
+  min-width: 0;
+  min-height: 88px;
+}
+
+.catalog-rollup-card span,
+.catalog-rollup-card small {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 850;
+  overflow-wrap: anywhere;
+}
+
+.catalog-rollup-card strong {
+  color: var(--text);
+  font-size: 1.32rem;
+  line-height: 1;
+}
+
+.catalog-rollup-card.secondary {
+  min-height: 76px;
+  box-shadow: none;
+}
+
+.portfolio-detail-panel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: 0 10px 32px rgb(30 35 33 / 5%);
+  overflow: hidden;
+}
+
+.portfolio-detail-panel summary {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.28fr) minmax(0, 1fr) auto;
+  gap: 0.25rem 0.75rem;
+  align-items: center;
+  padding: 0.78rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.portfolio-detail-panel summary::-webkit-details-marker {
+  display: none;
+}
+
+.portfolio-detail-panel summary span {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.portfolio-detail-panel summary strong {
+  color: var(--text);
+  font-size: 0.96rem;
+}
+
+.portfolio-detail-panel summary small {
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 760;
+  line-height: 1.35;
+}
+
+.portfolio-detail-panel[open] summary {
+  border-bottom: 1px solid var(--line);
+}
+
+.portfolio-detail-content {
+  display: grid;
+  gap: 0.7rem;
+  padding: 0.75rem;
+}
+
+.secondary-rollup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+  gap: 0.55rem;
+}
+
+.catalog-rollup-card.score {
+  border-color: color-mix(in srgb, var(--primary) 28%, var(--line));
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--primary) 8%, var(--surface)) 0%,
+    var(--surface-2) 100%
+  );
+}
+
+.catalog-rollup-card.attention {
+  border-color: color-mix(in srgb, var(--accent) 36%, var(--line));
+  background: color-mix(in srgb, var(--accent) 7%, var(--surface));
+}
+
+.catalog-rollup-card.positive {
+  border-color: color-mix(in srgb, var(--green) 32%, var(--line));
+  background: color-mix(in srgb, var(--green) 8%, var(--surface));
+}

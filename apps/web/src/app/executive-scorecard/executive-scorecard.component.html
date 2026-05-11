@@ -1,0 +1,1109 @@
+<main
+  class="executive-scorecard-page"
+  [class.capture-safe]="captureMode()"
+  [class.presentation-scorecard]="vm().header.presentationMode"
+>
+  <header class="scorecard-sticky-header" aria-label="Portfolio controls">
+    <div class="scorecard-title-block">
+      <p class="eyebrow">
+        {{ vm().header.presentationMode ? 'Executive scorecard' : 'Portfolio operating review' }}
+      </p>
+      <h1>{{ vm().header.title }}</h1>
+      <p class="scorecard-subtitle">{{ vm().header.subtitle }}</p>
+      <p>{{ vm().header.dateRangeLabel }}</p>
+      @if (vm().header.presentationMode) {
+        <div class="scorecard-artifact-context" aria-label="Scorecard artifact context">
+          <span>Generated {{ generatedAtLabel }}</span>
+          @if (scopeChips().length) {
+            @for (chip of scopeChips(); track chip) {
+              <span>{{ chip }}</span>
+            }
+          } @else {
+            <span>Portfolio scope: all active programs</span>
+          }
+          <span>Status: delivered / upcoming / watch / needs decision</span>
+        </div>
+      }
+    </div>
+
+    <details
+      class="scorecard-filter-line portfolio-scope-detail"
+      [class.presentation-hidden]="vm().header.presentationMode"
+    >
+      <summary>Portfolio scope</summary>
+      <div class="portfolio-scope-fields">
+        <ivt-executive-review-preset-selector />
+        <label>
+          <span>Date start</span>
+          <input
+            type="date"
+            [ngModel]="filters().startDate"
+            name="scorecardStartDate"
+            (ngModelChange)="updateFilter('startDate', $event)"
+          />
+        </label>
+        <label>
+          <span>Date end</span>
+          <input
+            type="date"
+            [ngModel]="filters().endDate"
+            name="scorecardEndDate"
+            (ngModelChange)="updateFilter('endDate', $event)"
+          />
+        </label>
+        <label class="scorecard-program-picker-label">
+          <span>Program</span>
+          <details class="scorecard-program-picker">
+            <summary>{{ programPickerLabel() }}</summary>
+            <div class="scorecard-program-menu">
+              <button type="button" class="text-button" (click)="clearPrograms()">
+                All programs
+              </button>
+              @for (program of programs(); track program.id) {
+                <label>
+                  <input
+                    type="checkbox"
+                    [checked]="programSelected(program.id)"
+                    (change)="toggleProgram(program.id, $any($event.target).checked)"
+                  />
+                  <span>{{ program.name }}</span>
+                </label>
+              }
+            </div>
+          </details>
+        </label>
+        <details class="portfolio-advanced-scope">
+          <summary>Advanced backstage filters</summary>
+          <div>
+            <label>
+              <span>Business priority</span>
+              <select
+                [ngModel]="filters().valueCategoryId ?? ''"
+                name="scorecardPriority"
+                (ngModelChange)="updateFilter('valueCategoryId', $event)"
+              >
+                <option value="">All priorities</option>
+                @for (category of categories(); track category.id) {
+                  <option [value]="category.id">{{ category.categoryName }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              <span>Confidence</span>
+              <select
+                [ngModel]="filters().confidence ?? ''"
+                name="scorecardConfidence"
+                (ngModelChange)="updateFilter('confidence', $event)"
+              >
+                <option value="">All confidence</option>
+                <option value="high">High</option>
+                <option value="medium">Medium</option>
+                <option value="low">Low</option>
+              </select>
+            </label>
+          </div>
+        </details>
+      </div>
+    </details>
+
+    @if (!vm().header.presentationMode) {
+      <div class="scorecard-actions">
+        <button type="button" class="secondary-action" (click)="togglePresentationMode()">
+          {{ vm().header.presentationMode ? 'Exit presentation' : 'Present' }}
+        </button>
+        <details class="scorecard-export-menu">
+          <summary>Export</summary>
+          <div>
+            <a [routerLink]="['/presentation/dashboard']" [queryParams]="scorecardParams()">
+              Executive slide
+            </a>
+            <a [routerLink]="['/capture/dashboard']" [queryParams]="scorecardParams()">Capture</a>
+            <button type="button" (click)="copyLink('/dashboard')">Copy link</button>
+            <button type="button" (click)="printCurrentView()">Print / PDF</button>
+          </div>
+        </details>
+        @if (copyNotice()) {
+          <span>{{ copyNotice() }}</span>
+        }
+      </div>
+    }
+  </header>
+
+  @if (vm().states.errorMessage) {
+    <section class="scorecard-alert" role="alert">
+      <strong>{{ vm().states.errorMessage }}</strong>
+      <p>Try refreshing or narrowing the selected filters.</p>
+    </section>
+  } @else {
+    @if (vm().states.partialError) {
+      <section class="scorecard-alert compact" role="status">
+        <strong>Some scorecard sections are using partial data.</strong>
+        <p>Available proof points are still shown so the page remains usable.</p>
+      </section>
+    }
+
+    @if (loading()) {
+      <section class="executive-kpi-grid" aria-label="Loading value summary">
+        @for (item of [1, 2, 3, 4]; track item) {
+          <ivt-skeleton-pattern variant="stat-tile"></ivt-skeleton-pattern>
+        }
+      </section>
+      <section class="executive-scorecard-grid">
+        @for (item of [1, 2, 3, 4, 5, 6]; track item) {
+          <ivt-skeleton-pattern variant="card"></ivt-skeleton-pattern>
+        }
+      </section>
+    } @else if (vm().states.empty) {
+      <ivt-empty-state
+        eyebrow="No scorecard signal"
+        title="No meaningful scorecard data exists for this view"
+        description="Try expanding the date range, selecting another program, or switching to all priorities."
+        icon="dashboard_customize"
+        ctaLabel="Reset all filters"
+        (ctaClicked)="navigateToTimeline()"
+      />
+    } @else {
+      @if (!vm().header.presentationMode) {
+        <ivt-portfolio-landing
+          [portfolio]="vm().portfolio"
+          (valueSelected)="openValueDrawer($event)"
+        />
+      }
+
+      @if (vm().header.presentationMode) {
+        <div class="portfolio-scorecard-detail-content presentation-scorecard-detail-content">
+          <ng-container [ngTemplateOutlet]="scorecardDetailContent"></ng-container>
+        </div>
+      } @else {
+        <details class="portfolio-scorecard-detail-panel">
+          <summary>
+            <span>Briefing support: source proof and value links</span>
+            <strong>Open timing, source proof, validation support, and review context</strong>
+          </summary>
+          <div class="portfolio-scorecard-detail-content">
+            <ng-container [ngTemplateOutlet]="scorecardDetailContent"></ng-container>
+          </div>
+        </details>
+      }
+
+      <ng-template #scorecardDetailContent>
+        @if (!vm().header.presentationMode) {
+          <section class="executive-brief-card" aria-label="Executive brief">
+            <div>
+              <p class="eyebrow">Executive Brief</p>
+              <h2>{{ vm().executiveBrief.headline }}</h2>
+              <p class="executive-brief-support">{{ vm().executiveBrief.supportingText }}</p>
+              <button
+                type="button"
+                class="secondary-action compact-action"
+                (click)="copyExecutiveBrief()"
+              >
+                Copy brief
+              </button>
+            </div>
+          </section>
+        }
+        @if (!vm().header.presentationMode) {
+          <ivt-executive-brief [brief]="scorecardSoWhatBrief(vm())"></ivt-executive-brief>
+        }
+        @if (!vm().header.presentationMode) {
+          <ivt-manufacturing-value-chain-summary
+            [valueItems]="valueItems()"
+            summary="Shows where current value items land across Plan, Source, Build, Quality, Deliver, Support, and Finance / Working Capital without replacing program ownership."
+          ></ivt-manufacturing-value-chain-summary>
+          <details class="scorecard-advanced-review-panel">
+            <summary>
+              <span>Validation support and leadership actions</span>
+              <strong>
+                {{ leadershipDecisionLedger().length }} leadership decisions /
+                {{ executiveAttentionQueue().length }} attention items
+              </strong>
+            </summary>
+            <div class="advanced-review-content">
+              <ivt-leadership-decision-ledger
+                [decisions]="leadershipDecisionLedger()"
+                summary="Shows the next leadership decisions suggested by current value readiness, saved support records, and review windows."
+              ></ivt-leadership-decision-ledger>
+              <ivt-executive-attention-queue
+                [items]="executiveAttentionQueue()"
+                summary="Shows only the highest-priority roadmap value stories needing source proof, forecast confirmation, or sponsor action before briefing."
+              ></ivt-executive-attention-queue>
+            </div>
+          </details>
+        }
+
+        @if (!vm().header.presentationMode) {
+          <ivt-scorecard-readiness-strip [states]="vm().benefitReadiness" />
+        }
+
+        @if (vm().header.presentationMode) {
+          <ivt-scorecard-presentation-board
+            [headline]="vm().executiveBrief.headline"
+            [supportingText]="vm().executiveBrief.supportingText"
+            [dateRangeLabel]="vm().header.dateRangeLabel"
+            [recentDelivered]="vm().recentDelivered"
+            [upcomingMoments]="vm().upcomingMoments"
+            [leadershipAttention]="vm().leadershipAttention"
+            [programRollups]="vm().programRollups"
+            [kpiRollups]="vm().kpiRollups"
+          />
+        } @else {
+          <ivt-scorecard-timeline-support
+            [trend]="vm().trend"
+            [markers]="vm().timelineSnapshot"
+            [ticks]="vm().timelineSnapshotTicks"
+            [window]="vm().timelineSnapshotWindow"
+            [overflowCount]="vm().timelineSnapshotOverflowCount"
+            [scaleLabel]="vm().timelineSnapshotScaleLabel"
+            [todayMarker]="showTodayMarker() ? todayMarker() : undefined"
+            [interactive]="true"
+            (markerSelected)="openSnapshotValueDrawer($event)"
+            (timelineSelected)="navigateToTimeline()"
+          />
+
+          <ivt-value-timing-story
+            [story]="valueTimingStory()"
+            title="Recent value delivered vs coming next"
+            eyebrow="Value over time"
+          ></ivt-value-timing-story>
+        }
+
+        <section class="executive-scorecard-grid narrative-row" aria-label="Executive narrative">
+          <article class="scorecard-card narrative-brief-card">
+            <div class="scorecard-card-header">
+              <div>
+                <p class="eyebrow">Executive Brief</p>
+                <h2>Executive value story</h2>
+              </div>
+              <span>Condensed value story</span>
+            </div>
+
+            <div class="brief-columns">
+              <section class="brief-column" aria-label="Recent delivered value">
+                <h3>Recently Delivered</h3>
+                <ul class="brief-list">
+                  @for (item of vm().recentDelivered.slice(0, 2); track item.id) {
+                    <li>
+                      @if (vm().header.presentationMode) {
+                        <article class="brief-list-item">
+                          <span class="date-chip">{{ item.dateLabel }}</span>
+                          <strong>{{ item.title }}</strong>
+                          <p>{{ item.summary }}</p>
+                          <div class="brief-chip-row">
+                            <em>{{ item.programName }}</em>
+                            @if (item.categoryName) {
+                              <em>{{ item.categoryName }}</em>
+                            }
+                            @if (item.impactScore) {
+                              <i class="impact-dot" [style.--impact-color]="item.impactColor">
+                                {{ item.impactScore | number: '1.1-1' }}
+                              </i>
+                            }
+                          </div>
+                        </article>
+                      } @else {
+                        <button type="button" (click)="openValueDrawer(item)">
+                          <span class="date-chip">{{ item.dateLabel }}</span>
+                          <strong>{{ item.title }}</strong>
+                          <p>{{ item.summary }}</p>
+                          <div class="brief-chip-row">
+                            <em>{{ item.programName }}</em>
+                            @if (item.categoryName) {
+                              <em>{{ item.categoryName }}</em>
+                            }
+                            @if (item.impactScore) {
+                              <i class="impact-dot" [style.--impact-color]="item.impactColor">
+                                {{ item.impactScore | number: '1.1-1' }}
+                              </i>
+                            }
+                          </div>
+                        </button>
+                      }
+                    </li>
+                  } @empty {
+                    <li class="empty-card-copy">
+                      <strong>No delivered value in this view</strong>
+                      <p>Expand the range or clear filters.</p>
+                    </li>
+                  }
+                </ul>
+              </section>
+
+              <section class="brief-column" aria-label="Next major value moments">
+                <h3>Upcoming Value</h3>
+                <ul class="brief-list">
+                  @for (item of vm().upcomingMoments.slice(0, 2); track item.id) {
+                    <li>
+                      @if (vm().header.presentationMode) {
+                        <article class="brief-list-item">
+                          <span class="date-chip">{{ item.dateLabel }}</span>
+                          <strong>{{ item.title }}</strong>
+                          <p>{{ item.summary }}</p>
+                          <div class="brief-chip-row">
+                            <em>{{ item.programName }}</em>
+                            @if (item.categoryName) {
+                              <em>{{ item.categoryName }}</em>
+                            }
+                            @if (item.confidenceBand) {
+                              <em
+                                class="confidence-chip"
+                                [class.high]="item.confidenceBand === 'high'"
+                                [class.medium]="item.confidenceBand === 'medium'"
+                                [class.low]="item.confidenceBand === 'low'"
+                              >
+                                {{ item.confidenceBand }}
+                              </em>
+                            }
+                          </div>
+                        </article>
+                      } @else {
+                        <button type="button" (click)="openValueDrawer(item)">
+                          <span class="date-chip">{{ item.dateLabel }}</span>
+                          <strong>{{ item.title }}</strong>
+                          <p>{{ item.summary }}</p>
+                          <div class="brief-chip-row">
+                            <em>{{ item.programName }}</em>
+                            @if (item.categoryName) {
+                              <em>{{ item.categoryName }}</em>
+                            }
+                            @if (item.confidenceBand) {
+                              <em
+                                class="confidence-chip"
+                                [class.high]="item.confidenceBand === 'high'"
+                                [class.medium]="item.confidenceBand === 'medium'"
+                                [class.low]="item.confidenceBand === 'low'"
+                              >
+                                {{ item.confidenceBand }}
+                              </em>
+                            }
+                          </div>
+                        </button>
+                      }
+                    </li>
+                  } @empty {
+                    <li class="empty-card-copy">
+                      <strong>No major upcoming value moments</strong>
+                      <p>Nothing forecasted in the selected horizon.</p>
+                    </li>
+                  }
+                </ul>
+              </section>
+
+              <section class="brief-column attention-brief" aria-label="Leadership attention">
+                <h3>Sponsor Action Required</h3>
+                <ul class="brief-list attention-list">
+                  @for (item of vm().leadershipAttention.slice(0, 2); track item.id) {
+                    <li
+                      [class.moderate]="item.severityBand === 'moderate'"
+                      [class.high]="item.severityBand === 'high'"
+                      [class.critical]="item.severityBand === 'critical'"
+                    >
+                      @if (vm().header.presentationMode) {
+                        <article class="brief-list-item">
+                          <span class="date-chip">{{ item.dueDateLabel }}</span>
+                          <strong>{{ item.title }}</strong>
+                          <p>{{ item.neededAction }}</p>
+                          <div class="brief-chip-row">
+                            <em class="attention-chip">{{ item.reasonLabel }}</em>
+                            @if (item.programName) {
+                              <em>{{ item.programName }}</em>
+                            }
+                            @if (item.impactScore) {
+                              <i class="impact-dot" [style.--impact-color]="item.impactColor">
+                                {{ item.impactScore | number: '1.1-1' }}
+                              </i>
+                            }
+                          </div>
+                        </article>
+                      } @else {
+                        <button type="button" (click)="openAttentionDrawer(item)">
+                          <span class="date-chip">{{ item.dueDateLabel }}</span>
+                          <strong>{{ item.title }}</strong>
+                          <p>{{ item.neededAction }}</p>
+                          <div class="brief-chip-row">
+                            <em class="attention-chip">{{ item.reasonLabel }}</em>
+                            @if (item.programName) {
+                              <em>{{ item.programName }}</em>
+                            }
+                            @if (item.impactScore) {
+                              <i class="impact-dot" [style.--impact-color]="item.impactColor">
+                                {{ item.impactScore | number: '1.1-1' }}
+                              </i>
+                            }
+                          </div>
+                        </button>
+                      }
+                    </li>
+                  } @empty {
+                    <li class="empty-card-copy">
+                      <strong>No immediate sponsor action</strong>
+                      <p>No critical blockers in the current view.</p>
+                    </li>
+                  }
+                </ul>
+              </section>
+            </div>
+          </article>
+        </section>
+
+        @if (!vm().header.presentationMode) {
+          <section class="value-support-board" aria-label="Timeline-backed value delivery support">
+            <div class="scorecard-card-header value-support-header">
+              <div>
+                <p class="eyebrow">Supporting value lanes</p>
+                <h2>Secondary proof and attention detail</h2>
+              </div>
+              <span>Delivered / forecast / source proof / watch / sponsor action</span>
+            </div>
+            <div class="value-support-context" aria-label="Scorecard scope">
+              <span>{{ vm().header.dateRangeLabel }}</span>
+              @for (chip of scopeChips(); track chip) {
+                <span>{{ chip }}</span>
+              }
+            </div>
+            <div class="timeline-support-lanes">
+              @for (lane of vm().timelineSupportLanes; track lane.key) {
+                <section class="timeline-support-lane" [attr.data-tone]="lane.tone">
+                  <div class="timeline-support-lane-header">
+                    <h3>{{ lane.title }}</h3>
+                    <span>{{ lane.description }}</span>
+                  </div>
+                  <div class="timeline-support-items">
+                    @for (item of lane.items; track item.id) {
+                      <button
+                        type="button"
+                        class="timeline-support-item"
+                        [attr.data-tone]="item.tone"
+                        (click)="openTimelineSupportItem(item)"
+                      >
+                        <span>{{ item.timingLabel }}</span>
+                        <strong>{{ item.title }}</strong>
+                        <p>{{ item.contextLabel }}</p>
+                        <div>
+                          <em>{{ item.readinessLabel }}</em>
+                          <em>{{ item.evidenceLabel }}</em>
+                        </div>
+                        <small>{{ item.nextAction }}</small>
+                      </button>
+                    } @empty {
+                      <div class="empty-card-copy compact">
+                        <strong>{{ lane.emptyTitle }}</strong>
+                        <p>{{ lane.emptyText }}</p>
+                      </div>
+                    }
+                  </div>
+                </section>
+              }
+            </div>
+          </section>
+        }
+
+        <section
+          class="executive-kpi-grid supporting-summary"
+          aria-label="Supporting value measures"
+        >
+          @if (vm().header.presentationMode) {
+            <article class="scorecard-card kpi-card realized-card">
+              <span>Recent Value Gains</span>
+              <strong>{{ vm().summary.realized.displayValue }}</strong>
+              <p>{{ vm().summary.realized.supportingText }}</p>
+              @if (vm().summary.realized.deltaLabel) {
+                <em class="signal-chip positive">{{ vm().summary.realized.deltaLabel }}</em>
+              }
+            </article>
+          } @else {
+            <button
+              type="button"
+              class="scorecard-card kpi-card realized-card"
+              (click)="openRealizedDrawer()"
+            >
+              <span>Recent Value Gains</span>
+              <strong>{{ vm().summary.realized.displayValue }}</strong>
+              <p>{{ vm().summary.realized.supportingText }}</p>
+              @if (vm().summary.realized.deltaLabel) {
+                <em class="signal-chip positive">{{ vm().summary.realized.deltaLabel }}</em>
+              }
+            </button>
+          }
+
+          @if (vm().header.presentationMode) {
+            <article class="scorecard-card kpi-card forecast-card">
+              <span>Upcoming Value Gains</span>
+              <strong>{{ vm().summary.forecast180d.displayValue }}</strong>
+              <p>{{ vm().summary.forecast180d.supportingText }}</p>
+              @if (vm().summary.forecast180d.confidenceBand) {
+                <em
+                  class="signal-chip"
+                  [class.high]="vm().summary.forecast180d.confidenceBand === 'high'"
+                  [class.medium]="vm().summary.forecast180d.confidenceBand === 'medium'"
+                  [class.low]="vm().summary.forecast180d.confidenceBand === 'low'"
+                >
+                  {{ vm().summary.forecast180d.confidenceBand }} confidence
+                </em>
+              }
+            </article>
+          } @else {
+            <button
+              type="button"
+              class="scorecard-card kpi-card forecast-card"
+              (click)="navigateToUpcomingTimeline()"
+            >
+              <span>Upcoming Value Gains</span>
+              <strong>{{ vm().summary.forecast180d.displayValue }}</strong>
+              <p>{{ vm().summary.forecast180d.supportingText }}</p>
+              @if (vm().summary.forecast180d.confidenceBand) {
+                <em
+                  class="signal-chip"
+                  [class.high]="vm().summary.forecast180d.confidenceBand === 'high'"
+                  [class.medium]="vm().summary.forecast180d.confidenceBand === 'medium'"
+                  [class.low]="vm().summary.forecast180d.confidenceBand === 'low'"
+                >
+                  {{ vm().summary.forecast180d.confidenceBand }} confidence
+                </em>
+              }
+            </button>
+          }
+
+          @if (vm().header.presentationMode) {
+            <article
+              class="scorecard-card kpi-card risk-card"
+              [class.critical]="vm().summary.atRisk.severityBand === 'critical'"
+            >
+              <span>Value Needing Attention</span>
+              <strong>{{ vm().summary.atRisk.displayValue }}</strong>
+              <p>{{ vm().summary.atRisk.supportingText }}</p>
+              @if (
+                vm().summary.atRisk.severityBand && vm().summary.atRisk.severityBand !== 'none'
+              ) {
+                <em
+                  class="signal-chip"
+                  [class.moderate]="vm().summary.atRisk.severityBand === 'moderate'"
+                  [class.high-risk]="vm().summary.atRisk.severityBand === 'high'"
+                  [class.critical]="vm().summary.atRisk.severityBand === 'critical'"
+                >
+                  {{ vm().summary.atRisk.severityBand }}
+                </em>
+              }
+            </article>
+          } @else {
+            <button
+              type="button"
+              class="scorecard-card kpi-card risk-card"
+              [class.critical]="vm().summary.atRisk.severityBand === 'critical'"
+              (click)="openAtRiskDrawer()"
+            >
+              <span>Value Needing Attention</span>
+              <strong>{{ vm().summary.atRisk.displayValue }}</strong>
+              <p>{{ vm().summary.atRisk.supportingText }}</p>
+              @if (
+                vm().summary.atRisk.severityBand && vm().summary.atRisk.severityBand !== 'none'
+              ) {
+                <em
+                  class="signal-chip"
+                  [class.moderate]="vm().summary.atRisk.severityBand === 'moderate'"
+                  [class.high-risk]="vm().summary.atRisk.severityBand === 'high'"
+                  [class.critical]="vm().summary.atRisk.severityBand === 'critical'"
+                >
+                  {{ vm().summary.atRisk.severityBand }}
+                </em>
+              }
+            </button>
+          }
+
+          @if (vm().header.presentationMode) {
+            <article class="scorecard-card kpi-card health-card">
+              <span>Program Value Status</span>
+              <strong>{{ vm().summary.programHealth.displayValue }}</strong>
+              <p>{{ vm().summary.programHealth.supportingText }}</p>
+              <div class="health-segments" aria-label="Program value status mix">
+                <i
+                  class="on-track"
+                  [style.flex-grow]="vm().summary.programHealth.onTrackCount || 0"
+                ></i>
+                <i class="watch" [style.flex-grow]="vm().summary.programHealth.watchCount || 0"></i>
+                <i
+                  class="at-risk"
+                  [style.flex-grow]="vm().summary.programHealth.atRiskCount || 0"
+                ></i>
+              </div>
+            </article>
+          } @else {
+            <button
+              type="button"
+              class="scorecard-card kpi-card health-card"
+              (click)="navigateToTimeline()"
+            >
+              <span>Program Value Status</span>
+              <strong>{{ vm().summary.programHealth.displayValue }}</strong>
+              <p>{{ vm().summary.programHealth.supportingText }}</p>
+              <div class="health-segments" aria-label="Program value status mix">
+                <i
+                  class="on-track"
+                  [style.flex-grow]="vm().summary.programHealth.onTrackCount || 0"
+                ></i>
+                <i class="watch" [style.flex-grow]="vm().summary.programHealth.watchCount || 0"></i>
+                <i
+                  class="at-risk"
+                  [style.flex-grow]="vm().summary.programHealth.atRiskCount || 0"
+                ></i>
+              </div>
+            </button>
+          }
+        </section>
+
+        @if (!vm().header.presentationMode) {
+          <section
+            class="executive-scorecard-grid contribution-row"
+            aria-label="Strategic contribution"
+          >
+            <article class="scorecard-card priority-card">
+              <div class="scorecard-card-header">
+                <h2>Enterprise Priorities</h2>
+                <span>Ranked value signal</span>
+              </div>
+              <div class="priority-rollups">
+                @for (row of vm().priorityRollups; track row.priorityName; let rank = $index) {
+                  <button type="button" (click)="filterByPriority(row.priorityName)">
+                    <span class="rank-index">{{ rank + 1 }}</span>
+                    <strong title="{{ row.priorityName }}">{{ row.priorityName }}</strong>
+                    <span>{{ row.valueSignalLabel }}</span>
+                    <span>{{ row.realizedLabel }} / {{ row.forecastLabel }}</span>
+                    <span>{{ row.confidenceLabel }}</span>
+                    @if ((row.atRiskValue ?? 0) > 0) {
+                      <em>Needs action</em>
+                    }
+                  </button>
+                } @empty {
+                  <div class="empty-card-copy">
+                    <strong>No priority rollups available</strong>
+                    <p>Priority tagging is missing or insufficient for this filter set.</p>
+                  </div>
+                }
+              </div>
+            </article>
+
+            <ivt-outcome-influence-summary
+              [rows]="vm().kpiRollups"
+              (rowSelected)="navigateToTimeline()"
+            />
+
+            <article class="scorecard-card top-programs-card">
+              <div class="scorecard-card-header">
+                <h2>Programs Driving Value</h2>
+                <span>Value signal</span>
+              </div>
+              <div class="program-rollups">
+                @for (
+                  row of vm().programRollups.slice(0, 4);
+                  track row.programId;
+                  let rank = $index
+                ) {
+                  <button type="button" (click)="filterByProgram(row.programId)">
+                    <span class="rank-index">{{ rank + 1 }}</span>
+                    <span>{{ row.valueSignalLabel }} - {{ row.visibleOutcomesLabel }}</span>
+                    <strong>{{ row.programName }}</strong>
+                    <p>{{ row.topOutcomeLabel }}</p>
+                    <small
+                      >{{ row.realizedLabel }} / {{ row.forecastLabel }} /
+                      {{ row.atRiskLabel }}</small
+                    >
+                    <em class="program-cue">{{ row.executiveCue }}</em>
+                    @if (row.healthBand) {
+                      <em
+                        class="health-badge"
+                        [class.strong]="row.healthBand === 'strong'"
+                        [class.watch]="row.healthBand === 'watch'"
+                        [class.validation]="row.healthBand === 'validation'"
+                        [class.risk]="row.healthBand === 'risk'"
+                        [title]="row.healthReason"
+                        >{{ row.healthLabel }}</em
+                      >
+                    }
+                  </button>
+                } @empty {
+                  <div class="empty-card-copy">
+                    <strong>No program rollups available</strong>
+                    <p>Try widening the date range or clearing program filters.</p>
+                  </div>
+                }
+              </div>
+            </article>
+          </section>
+        }
+
+        @if (!vm().header.presentationMode) {
+          <section
+            class="executive-scorecard-grid review-readiness-row"
+            aria-label="Benefit readiness review"
+          >
+            <ivt-value-realization-review
+              [review]="vm().realizationReview"
+              (reviewSelected)="navigateToTimeline()"
+            />
+            <ivt-executive-briefing-queue
+              [items]="vm().briefingQueue"
+              (recordReview)="openRealizationReview($event)"
+            />
+          </section>
+        }
+
+        <section
+          class="dashboard-drilldown-strip"
+          [class.presentation-hidden]="vm().header.presentationMode"
+          aria-label="Executive scorecard drilldowns"
+        >
+          <a [routerLink]="[timelineNavigationPath()]" [queryParams]="scorecardParams()">
+            Open Full Timeline
+          </a>
+          <button type="button" (click)="openRealizedDrawer()">Review Value Proof</button>
+          <button type="button" (click)="openAtRiskDrawer()">Brief Leadership</button>
+          @if (vm().briefingQueue[0]; as briefingItem) {
+            <button type="button" (click)="openRealizationReview(briefingItem)">
+              Record Realization Review
+            </button>
+          } @else {
+            <button type="button" disabled>Record Realization Review</button>
+          }
+        </section>
+      </ng-template>
+    }
+  }
+</main>
+
+@if (realizationReview(); as review) {
+  <div class="scorecard-drawer-backdrop" (click)="closeRealizationReview()"></div>
+  <aside class="scorecard-drawer realization-review-drawer" aria-label="Record realization review">
+    <button type="button" class="drawer-close" (click)="closeRealizationReview()">Close</button>
+    <p class="eyebrow">Realization Review</p>
+    <h2>{{ outcomeMetricById(review.claim.outcomeMetricId)?.name || 'Business outcome' }}</h2>
+    <p>{{ review.claim.claimSummary }}</p>
+    <form class="drawer-edit-form" (ngSubmit)="saveRealizationReview()">
+      <label>
+        Realization Status
+        <select
+          name="reviewStatus"
+          [ngModel]="review.draft.realizationStatus"
+          (ngModelChange)="updateRealizationReviewDraft({ realizationStatus: $event })"
+        >
+          <option value="hypothesized">Hypothesized</option>
+          <option value="planned">Planned</option>
+          <option value="forecasted">Forecasted</option>
+          <option value="in_progress">In Progress</option>
+          <option value="partially_realized">Partially Realized</option>
+          <option value="realized">Realized</option>
+          <option value="validated">Validated</option>
+          <option value="revised">Revised</option>
+          <option value="not_realized">Not Realized</option>
+          <option value="at_risk">At Risk</option>
+        </select>
+      </label>
+      <label>
+        Confidence
+        <select
+          name="reviewConfidence"
+          [ngModel]="review.draft.confidence"
+          (ngModelChange)="updateRealizationReviewDraft({ confidence: $event })"
+        >
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+      <label class="wide">
+        Review Note
+        <textarea
+          rows="3"
+          name="reviewNote"
+          [ngModel]="review.draft.reviewNote"
+          (ngModelChange)="updateRealizationReviewDraft({ reviewNote: $event })"
+          placeholder="What changed, what evidence emerged, and what should leadership know now?"
+        ></textarea>
+      </label>
+      <label>
+        Next Review Date
+        <input
+          type="date"
+          name="nextReviewDate"
+          [ngModel]="review.draft.nextReviewDate"
+          (ngModelChange)="updateRealizationReviewDraft({ nextReviewDate: $event })"
+        />
+      </label>
+      <div class="review-checkbox-row">
+        <label>
+          <input
+            type="checkbox"
+            [ngModel]="review.draft.evidenceSignalAdded"
+            name="reviewEvidenceSignalAdded"
+            (ngModelChange)="updateRealizationReviewDraft({ evidenceSignalAdded: $event })"
+          />
+          Add as realization review evidence
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            [ngModel]="review.draft.forecastChanged"
+            name="reviewForecastChanged"
+            (ngModelChange)="updateRealizationReviewDraft({ forecastChanged: $event })"
+          />
+          Forecast changed
+        </label>
+      </div>
+      @if (review.error) {
+        <p class="drawer-error">{{ review.error }}</p>
+      }
+      <footer>
+        <button type="button" class="secondary-action" (click)="closeRealizationReview()">
+          Cancel
+        </button>
+        <button type="submit" class="primary-action" [disabled]="review.saving">
+          {{ review.saving ? 'Saving review' : 'Save realization review' }}
+        </button>
+      </footer>
+    </form>
+  </aside>
+}
+
+@if (drawer(); as detail) {
+  <div class="scorecard-drawer-backdrop" (click)="closeDrawer()"></div>
+  <aside class="scorecard-drawer" aria-label="Scorecard detail drawer">
+    <button type="button" class="drawer-close" (click)="closeDrawer()">Close</button>
+    <p class="eyebrow">Scorecard detail</p>
+    <h2>{{ detail.title }}</h2>
+    <p>{{ detail.description }}</p>
+    @if (detail.valueItems) {
+      <ul>
+        @for (item of detail.valueItems; track item.id) {
+          <li>
+            <span>{{ item.programName }} - {{ item.dateLabel }}</span>
+            <strong>{{ item.title }}</strong>
+            <p>{{ item.summary }}</p>
+            @if (sourceValueItem(item.id); as source) {
+              <dl class="scorecard-drawer-detail-grid">
+                <div>
+                  <dt>Initiative</dt>
+                  <dd>
+                    {{ source.initiative?.title || item.initiativeName || 'Unassigned initiative' }}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Category</dt>
+                  <dd>{{ drawerCategoryLabel(source) }}</dd>
+                </div>
+                <div>
+                  <dt>Confidence</dt>
+                  <dd>{{ source.confidenceLevel || 'medium' }}</dd>
+                </div>
+                <div>
+                  <dt>Impact Index</dt>
+                  <dd>{{ source.impactScore | number: '1.1-1' }} / 10</dd>
+                </div>
+                <div class="wide">
+                  <dt>Contribution proof</dt>
+                  <dd>{{ drawerContributionLabel(source) }}</dd>
+                </div>
+                @if (source.technicalInputSummary) {
+                  <div class="wide">
+                    <dt>Technical input</dt>
+                    <dd>{{ source.technicalInputSummary }}</dd>
+                  </div>
+                }
+              </dl>
+            }
+            @if (drawerDraft(item.id); as draft) {
+              <form
+                class="scorecard-drawer-form"
+                (submit)="$event.preventDefault(); saveDrawerDraft(item.id)"
+              >
+                <label>
+                  <span>Title</span>
+                  <input
+                    type="text"
+                    [ngModel]="draft.title"
+                    (ngModelChange)="updateDrawerDraft(item.id, { title: $event })"
+                    [ngModelOptions]="{ standalone: true }"
+                  />
+                </label>
+                <label>
+                  <span>Outcome</span>
+                  <textarea
+                    rows="3"
+                    [ngModel]="draft.outcomeStatement"
+                    (ngModelChange)="updateDrawerDraft(item.id, { outcomeStatement: $event })"
+                    [ngModelOptions]="{ standalone: true }"
+                  ></textarea>
+                </label>
+                <div class="scorecard-drawer-form-grid">
+                  <label>
+                    <span>Milestone date</span>
+                    <input
+                      type="date"
+                      [ngModel]="draft.startDate"
+                      (ngModelChange)="updateDrawerDraft(item.id, { startDate: $event })"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </label>
+                  <label>
+                    <span>Impact Index</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="10"
+                      step="0.5"
+                      [ngModel]="draft.impactScore"
+                      (ngModelChange)="updateDrawerDraft(item.id, { impactScore: $event })"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </label>
+                </div>
+                <label>
+                  <span>Confidence</span>
+                  <select
+                    [ngModel]="draft.confidenceLevel"
+                    (ngModelChange)="updateDrawerDraft(item.id, { confidenceLevel: $event })"
+                    [ngModelOptions]="{ standalone: true }"
+                  >
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Evidence summary</span>
+                  <textarea
+                    rows="2"
+                    [ngModel]="draft.evidenceSummary"
+                    (ngModelChange)="updateDrawerDraft(item.id, { evidenceSummary: $event })"
+                    [ngModelOptions]="{ standalone: true }"
+                  ></textarea>
+                </label>
+                <label>
+                  <span>Notes</span>
+                  <textarea
+                    rows="2"
+                    [ngModel]="draft.notes"
+                    (ngModelChange)="updateDrawerDraft(item.id, { notes: $event })"
+                    [ngModelOptions]="{ standalone: true }"
+                  ></textarea>
+                </label>
+                @if (draft.error) {
+                  <p class="drawer-form-error">{{ draft.error }}</p>
+                }
+                @if (draft.saved) {
+                  <p class="drawer-form-success">Saved to the underlying proof point.</p>
+                }
+                <div class="scorecard-drawer-actions">
+                  <button type="button" class="drawer-cancel" (click)="cancelDrawerDraft(item.id)">
+                    Cancel
+                  </button>
+                  <button type="submit" class="drawer-save" [disabled]="draft.saving">
+                    {{ draft.saving ? 'Saving...' : 'Save proof updates' }}
+                  </button>
+                </div>
+              </form>
+            }
+          </li>
+        }
+      </ul>
+    }
+    @if (detail.attentionItems) {
+      <ul>
+        @for (item of detail.attentionItems; track item.id) {
+          <li
+            [class.moderate]="item.severityBand === 'moderate'"
+            [class.high]="item.severityBand === 'high'"
+            [class.critical]="item.severityBand === 'critical'"
+          >
+            <span>{{ item.valueAtRiskLabel }} - {{ item.dueDateLabel }}</span>
+            <strong>{{ item.title }}</strong>
+            <small>{{ item.reasonLabel }}</small>
+            <p>{{ item.riskSummary }}</p>
+            <em>{{ item.neededAction }}</em>
+            @if (drawerDraft(item.id); as draft) {
+              <form
+                class="scorecard-drawer-form"
+                (submit)="$event.preventDefault(); saveDrawerDraft(item.id)"
+              >
+                <label>
+                  <span>Proof point title</span>
+                  <input
+                    type="text"
+                    [ngModel]="draft.title"
+                    (ngModelChange)="updateDrawerDraft(item.id, { title: $event })"
+                    [ngModelOptions]="{ standalone: true }"
+                  />
+                </label>
+                <label>
+                  <span>Business outcome / risk response</span>
+                  <textarea
+                    rows="3"
+                    [ngModel]="draft.outcomeStatement"
+                    (ngModelChange)="updateDrawerDraft(item.id, { outcomeStatement: $event })"
+                    [ngModelOptions]="{ standalone: true }"
+                  ></textarea>
+                </label>
+                <div class="scorecard-drawer-form-grid">
+                  <label>
+                    <span>Milestone date</span>
+                    <input
+                      type="date"
+                      [ngModel]="draft.startDate"
+                      (ngModelChange)="updateDrawerDraft(item.id, { startDate: $event })"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </label>
+                  <label>
+                    <span>Impact Index</span>
+                    <input
+                      type="number"
+                      min="1"
+                      max="10"
+                      step="0.5"
+                      [ngModel]="draft.impactScore"
+                      (ngModelChange)="updateDrawerDraft(item.id, { impactScore: $event })"
+                      [ngModelOptions]="{ standalone: true }"
+                    />
+                  </label>
+                </div>
+                <label>
+                  <span>Confidence</span>
+                  <select
+                    [ngModel]="draft.confidenceLevel"
+                    (ngModelChange)="updateDrawerDraft(item.id, { confidenceLevel: $event })"
+                    [ngModelOptions]="{ standalone: true }"
+                  >
+                    <option value="high">High</option>
+                    <option value="medium">Medium</option>
+                    <option value="low">Low</option>
+                  </select>
+                </label>
+                <label>
+                  <span>Notes</span>
+                  <textarea
+                    rows="2"
+                    [ngModel]="draft.notes"
+                    (ngModelChange)="updateDrawerDraft(item.id, { notes: $event })"
+                    [ngModelOptions]="{ standalone: true }"
+                  ></textarea>
+                </label>
+                @if (draft.error) {
+                  <p class="drawer-form-error">{{ draft.error }}</p>
+                }
+                @if (draft.saved) {
+                  <p class="drawer-form-success">Saved to the underlying proof point.</p>
+                }
+                <button type="submit" class="drawer-save" [disabled]="draft.saving">
+                  {{ draft.saving ? 'Saving...' : 'Save proof updates' }}
+                </button>
+              </form>
+            }
+          </li>
+        } @empty {
+          <li>
+            <strong>No immediate executive actions required</strong>
+            <p>No critical blockers or sponsor decisions in the current view.</p>
+          </li>
+        }
+      </ul>
+    }
+  </aside>
+}

@@ -1,0 +1,164 @@
+.finance-confidence-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 0.42fr) minmax(0, 0.58fr);
+  gap: 0.18rem 0.55rem;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, #7c2d12 25%, var(--line));
+  border-radius: 8px;
+  background:
+    linear-gradient(90deg, color-mix(in srgb, #7c2d12 7%, transparent), transparent 70%),
+    var(--surface-2);
+  padding: 0.52rem 0.58rem;
+}
+
+.finance-confidence-strip span,
+.finance-confidence-strip small {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 850;
+  line-height: 1.22;
+}
+
+.finance-confidence-strip strong {
+  color: #92400e;
+  font-size: 0.78rem;
+  font-weight: 920;
+  line-height: 1.2;
+}
+
+.finance-confidence-strip small {
+  grid-column: 2;
+}
+
+.finance-confidence-strip[data-state='financiallyValidated'],
+.finance-confidence-chip[data-state='financiallyValidated'],
+.finance-confidence-panel[data-state='financiallyValidated'],
+.finance-confidence-scan[data-state='financiallyValidated'],
+.finance-confidence-cue[data-state='financiallyValidated'],
+.finance-confidence-proof-summary[data-state='financiallyValidated'] {
+  --finance-confidence-color: #047857;
+  --finance-confidence-bg: color-mix(in srgb, #047857 8%, var(--surface));
+  --finance-confidence-border: color-mix(in srgb, #047857 30%, var(--line));
+}
+
+.finance-confidence-strip[data-state='financeReviewedForecast'],
+.finance-confidence-strip[data-state='forecastHypothesis'],
+.finance-confidence-chip[data-state='financeReviewedForecast'],
+.finance-confidence-chip[data-state='forecastHypothesis'],
+.finance-confidence-panel[data-state='financeReviewedForecast'],
+.finance-confidence-panel[data-state='forecastHypothesis'],
+.finance-confidence-scan[data-state='financeReviewedForecast'],
+.finance-confidence-scan[data-state='forecastHypothesis'],
+.finance-confidence-cue[data-state='financeReviewedForecast'],
+.finance-confidence-cue[data-state='forecastHypothesis'],
+.finance-confidence-proof-summary[data-state='financeReviewedForecast'],
+.finance-confidence-proof-summary[data-state='forecastHypothesis'] {
+  --finance-confidence-color: #92400e;
+  --finance-confidence-bg: color-mix(in srgb, #d97706 8%, var(--surface));
+  --finance-confidence-border: color-mix(in srgb, #d97706 30%, var(--line));
+}
+
+.finance-confidence-strip[data-state='operationallyEvidenced'],
+.finance-confidence-chip[data-state='operationallyEvidenced'],
+.finance-confidence-panel[data-state='operationallyEvidenced'],
+.finance-confidence-scan[data-state='operationallyEvidenced'],
+.finance-confidence-cue[data-state='operationallyEvidenced'],
+.finance-confidence-proof-summary[data-state='operationallyEvidenced'] {
+  --finance-confidence-color: #0369a1;
+  --finance-confidence-bg: color-mix(in srgb, #0369a1 7%, var(--surface));
+  --finance-confidence-border: color-mix(in srgb, #0369a1 28%, var(--line));
+}
+
+.finance-confidence-strip[data-state='needsValidation'],
+.finance-confidence-strip[data-state='needsEvidence'],
+.finance-confidence-strip[data-state='doNotClaimYet'],
+.finance-confidence-chip[data-state='needsValidation'],
+.finance-confidence-chip[data-state='needsEvidence'],
+.finance-confidence-chip[data-state='doNotClaimYet'],
+.finance-confidence-panel[data-state='needsValidation'],
+.finance-confidence-panel[data-state='needsEvidence'],
+.finance-confidence-panel[data-state='doNotClaimYet'],
+.finance-confidence-scan[data-state='needsValidation'],
+.finance-confidence-scan[data-state='needsEvidence'],
+.finance-confidence-scan[data-state='doNotClaimYet'],
+.finance-confidence-cue[data-state='needsValidation'],
+.finance-confidence-cue[data-state='needsEvidence'],
+.finance-confidence-cue[data-state='doNotClaimYet'],
+.finance-confidence-proof-summary[data-state='needsValidation'],
+.finance-confidence-proof-summary[data-state='needsEvidence'],
+.finance-confidence-proof-summary[data-state='doNotClaimYet'] {
+  --finance-confidence-color: #be123c;
+  --finance-confidence-bg: color-mix(in srgb, #be123c 7%, var(--surface));
+  --finance-confidence-border: color-mix(in srgb, #be123c 28%, var(--line));
+}
+
+.finance-confidence-strip[data-state] {
+  border-color: var(--finance-confidence-border, color-mix(in srgb, #7c2d12 25%, var(--line)));
+  background:
+    linear-gradient(
+      90deg,
+      color-mix(in srgb, var(--finance-confidence-color, #92400e) 7%, transparent),
+      transparent 70%
+    ),
+    var(--surface-2);
+}
+
+.finance-confidence-strip[data-state] strong,
+.finance-confidence-scan[data-state] strong,
+.finance-confidence-chip[data-state] {
+  color: var(--finance-confidence-color, #92400e);
+}
+
+.finance-confidence-scan[data-state],
+.finance-confidence-cue[data-state],
+.finance-confidence-proof-summary[data-state] {
+  border-color: var(--finance-confidence-border);
+  background: var(--finance-confidence-bg);
+}
+
+.finance-confidence-panel[data-state] {
+  --panel-border: var(--finance-confidence-border);
+  --panel-bg: var(--finance-confidence-bg);
+}
+
+.finance-confidence-panel > p {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 760;
+  line-height: 1.38;
+}
+
+.finance-confidence-detail-grid {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.finance-confidence-detail-grid article {
+  display: grid;
+  gap: 0.16rem;
+  border-top: 1px solid color-mix(in srgb, var(--finance-confidence-color, #92400e) 18%, var(--line));
+  padding-top: 0.48rem;
+}
+
+.finance-confidence-detail-grid article:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.finance-confidence-detail-grid span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 850;
+}
+
+.finance-confidence-detail-grid strong {
+  color: var(--text);
+  font-size: 0.78rem;
+  line-height: 1.32;
+}
+
+.finance-confidence-chip[data-state] {
+  border-color: var(--finance-confidence-border);
+  background: var(--finance-confidence-bg);
+}

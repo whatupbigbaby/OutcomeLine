@@ -1,0 +1,165 @@
+.catalog-drawer-backdrop {
+  position: fixed;
+  z-index: 80;
+  inset: 0;
+  background: rgb(8 12 11 / 54%);
+  backdrop-filter: blur(6px);
+}
+
+.initiative-detail-drawer {
+  position: fixed;
+  z-index: 90;
+  top: 0.75rem;
+  left: 50%;
+  width: min(1480px, calc(100vw - 1.5rem));
+  height: calc(100vh - 1.5rem);
+  overflow: auto;
+  transform: translateX(-50%);
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.catalog-editor-panel {
+  position: fixed;
+  z-index: 90;
+  top: 0;
+  right: 0;
+  width: min(560px, 100vw);
+  height: 100vh;
+  overflow: auto;
+  border-radius: 0;
+  padding: 1rem;
+}
+
+.catalog-editor-panel form {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.catalog-editor-panel header,
+.catalog-editor-panel footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.editor-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.72rem;
+}
+
+.guided-initiative-flow,
+.initiative-advanced-fields {
+  display: grid;
+  gap: 0.72rem;
+}
+
+.guided-initiative-intro {
+  display: grid;
+  gap: 0.25rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--primary) 5%, var(--surface));
+  padding: 0.72rem;
+}
+
+.guided-initiative-intro span,
+.initiative-advanced-fields summary span,
+.creation-followup-toast span {
+  color: var(--muted);
+  font-size: 0.7rem;
+  font-weight: 900;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+
+.guided-initiative-intro p,
+.creation-followup-toast p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.84rem;
+  font-weight: 720;
+  line-height: 1.4;
+}
+
+.initiative-advanced-fields {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface) 88%, var(--surface-2));
+  padding: 0.68rem;
+}
+
+.initiative-advanced-fields > summary {
+  display: flex;
+  cursor: pointer;
+  list-style: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.initiative-advanced-fields > summary::-webkit-details-marker {
+  display: none;
+}
+
+.initiative-advanced-fields summary strong {
+  color: var(--text);
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.initiative-advanced-fields[open] > summary {
+  margin-bottom: 0.7rem;
+}
+
+.creation-followup-toast {
+  position: fixed;
+  z-index: 95;
+  right: 1rem;
+  bottom: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  gap: 0.7rem;
+  align-items: center;
+  width: min(640px, calc(100vw - 2rem));
+  border: 1px solid color-mix(in srgb, var(--green) 28%, var(--line));
+  border-radius: 8px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  padding: 0.78rem;
+}
+
+.creation-followup-toast strong {
+  display: block;
+  margin-top: 0.18rem;
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.catalog-editor-panel small,
+.form-error {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 850;
+}
+
+.suggested-outcome-panel {
+  --panel-border: color-mix(in srgb, var(--primary) 22%, var(--line));
+  --panel-bg: color-mix(in srgb, var(--primary) 6%, var(--surface));
+  --panel-padding: 0.72rem;
+  --panel-gap: 0.5rem;
+}
+
+.suggested-outcome-panel span:first-child {
+  color: var(--text);
+  font-weight: 900;
+}
+
+@media (max-width: 720px) {
+  .editor-grid,
+  .creation-followup-toast {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "incremental-value-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Executive-friendly roadmap and incremental business value storytelling application.",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-dev.ps1 -Wait",
+    "dev:clean": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/start-dev.ps1 -Wait",
+    "dev:visual": "node scripts/start-visual-webserver.mjs",
+    "dev:api": "npm --workspace @value-trak/api run start:prod",
+    "dev:api:watch": "npm --workspace @value-trak/api run start:dev",
+    "dev:web": "npm --workspace @value-trak/web run start",
+    "build": "npm-run-all build:types build:api build:web",
+    "build:types": "npm --workspace @value-trak/types run build",
+    "build:api": "npm --workspace @value-trak/api run build",
+    "build:web": "npm --workspace @value-trak/web run build",
+    "lint": "npm-run-all lint:api",
+    "lint:api": "npm --workspace @value-trak/api run lint",
+    "format": "prettier --write \"apps/**/*.{ts,html,css,json,md}\" \"packages/**/*.{ts,json,md}\" \"docs/**/*.md\"",
+    "test": "npm --workspace @value-trak/api run test",
+    "test:visual": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-visual-tests.ps1",
+    "test:visual:update": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/run-visual-tests.ps1 --update-snapshots"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.59.1",
+    "npm-run-all2": "^8.0.4",
+    "prettier": "^3.8.1"
+  }
+}

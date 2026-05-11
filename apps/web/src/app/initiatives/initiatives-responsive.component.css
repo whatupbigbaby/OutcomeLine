@@ -1,0 +1,265 @@
+.compact-density .initiative-tile {
+  gap: 0.46rem;
+  padding: 0.68rem;
+}
+
+.compact-density .chip-row {
+  display: none;
+}
+
+.compact-density .business-consequence {
+  font-size: 0.78rem;
+}
+
+.compact-density .quality-rework-signal-strip {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.22rem;
+  padding: 0.42rem 0.5rem;
+}
+
+.compact-density .quality-rework-strip-main strong,
+.compact-density .quality-rework-strip-detail small {
+  -webkit-line-clamp: 1;
+}
+
+.compact-density .quality-rework-strip-chip:nth-child(n + 3) {
+  display: none;
+}
+
+@media (min-width: 1440px) {
+  .initiative-tile-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1720px) {
+  .initiative-tile-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1100px) {
+  .catalog-rollup-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .contributor-filter-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .catalog-toolbar,
+  .material-readiness-proof-check,
+  .engineering-readiness-proof-check,
+  .advanced-filter-panel {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .executive-quick-filters,
+  .toolbar-action {
+    grid-column: 1 / -1;
+  }
+
+  .portfolio-detail-panel summary {
+    grid-template-columns: minmax(110px, 0.34fr) minmax(0, 1fr);
+  }
+
+  .portfolio-detail-panel summary small {
+    grid-column: 2;
+  }
+
+  .value-proof-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .initiative-detail-drawer {
+    top: 0.5rem;
+    width: calc(100vw - 1rem);
+    height: calc(100vh - 1rem);
+  }
+
+  .workbench-hero,
+  .workbench-header-meta,
+  .workbench-layout,
+  .initiative-brief-panel,
+  .quality-rework-overview-meta,
+  .coverage-gap-grid,
+  .evidence-status-grid,
+  .edit-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workbench-value-scan {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .workbench-value-scan .value-scan-action {
+    grid-column: 1 / -1;
+  }
+
+  .workbench-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .proof-readiness-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .workbench-side-rail {
+    position: static;
+  }
+
+  .workbench-section-nav {
+    margin-left: 0;
+  }
+
+  .workbench-proof-card {
+    grid-template-columns: 1fr;
+  }
+
+  .workbench-proof-card .value-proof-grid {
+    grid-column: auto;
+    grid-row: auto;
+  }
+}
+
+@media (max-width: 1024px) {
+  .catalog-rollup-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .initiative-tile-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  }
+}
+
+@media (max-width: 760px) {
+  .initiative-catalog-page {
+    padding: 0.8rem;
+  }
+
+  .catalog-header,
+  .catalog-toolbar,
+  .material-readiness-proof-check,
+  .engineering-readiness-proof-check,
+  .material-proof-stats,
+  .engineering-proof-stats,
+  .advanced-filter-panel,
+  .contributor-filter-strip,
+  .catalog-rollup-grid,
+  .tile-hierarchy-row,
+  .initiative-brief-panel,
+  .initiative-brief-value-lanes,
+  .workbench-summary-strip,
+  .workbench-header-meta,
+  .editor-grid,
+  .tile-executive-grid,
+  .tile-overflow-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .quality-rework-overview-header,
+  .quality-rework-evidence-step {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .catalog-actions,
+  .initiative-group-header,
+  .tile-topline,
+  .executive-card-header,
+  .workbench-hero,
+  .detail-section-header,
+  .value-card-header {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .group-summary-panel {
+    justify-items: stretch;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .group-metrics {
+    grid-template-columns: 1fr;
+    min-width: 0;
+  }
+
+  .catalog-toolbar {
+    position: static;
+  }
+
+  .executive-quick-filters {
+    grid-column: 1 / -1;
+  }
+
+  .active-filter-summary .toolbar-clear {
+    margin-left: 0;
+  }
+
+  .material-proof-topics,
+  .material-proof-posture {
+    grid-column: auto;
+  }
+
+  .portfolio-detail-panel summary {
+    grid-template-columns: 1fr;
+  }
+
+  .portfolio-detail-panel summary small {
+    grid-column: auto;
+  }
+
+  .initiative-detail-drawer {
+    top: 0;
+    width: 100vw;
+    height: 100vh;
+    border-radius: 0;
+    padding: 0.8rem;
+  }
+
+  .workbench-summary-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .proof-readiness-row,
+  .initiative-brief-value-lanes,
+  .coverage-gap-grid,
+  .evidence-status-grid,
+  .edit-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .workbench-value-scan,
+  .workbench-summary-strip {
+    display: none;
+  }
+
+  .quality-rework-signal-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .quality-rework-strip-main strong,
+  .quality-rework-strip-detail small {
+    -webkit-line-clamp: 2;
+  }
+
+  .workbench-section-nav {
+    margin-left: 0;
+  }
+
+  .workbench-title-block > p:not(.eyebrow) {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  .detail-action-strip {
+    position: static;
+  }
+
+  .proof-header-actions {
+    justify-content: flex-start;
+  }
+}

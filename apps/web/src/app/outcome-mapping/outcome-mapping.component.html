@@ -1,0 +1,871 @@
+<main class="outcome-page">
+  <section class="page-header">
+    <div>
+      <p class="eyebrow">Executive review support</p>
+      <h1>Briefing Readiness</h1>
+      <p class="subtitle">
+        Find the missing value links that would keep a product owner from briefing roadmap value
+        clearly. Detailed governance and source checks stay backstage.
+      </p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="primary" (click)="focusMissingLinks()">
+        Review blockers
+      </button>
+      <button type="button" routerLink="/benefits">Open Metrics Summary</button>
+    </div>
+  </section>
+
+  <nav class="benefit-story-nav" aria-label="Executive benefit story navigation">
+    <a routerLink="/benefits">Metrics Summary</a>
+    <a routerLink="/benefits/trends">Metric Trends</a>
+    <a routerLink="/outcome-mapping" class="active" aria-current="page">Briefing Readiness</a>
+  </nav>
+
+  @if (routeContextNote(); as context) {
+    <section class="readiness-route-context" aria-label="Briefing Readiness route context">
+      <div class="route-context-copy">
+        <span>{{ context.label }}</span>
+        <strong>{{ context.hierarchy }}</strong>
+        <ul class="route-context-facts" aria-label="Scoped readiness context">
+          <li>
+            <span>Scope</span>
+            <strong>{{ context.scopeLabel }}</strong>
+          </li>
+          <li>
+            <span>Why</span>
+            <strong>{{ context.purposeLabel }}</strong>
+          </li>
+        </ul>
+        <p>{{ context.detail }}</p>
+      </div>
+      <button type="button" class="source-action" (click)="clearRouteContext()">
+        Show all Programs
+      </button>
+    </section>
+  }
+
+  @if (loading()) {
+    <section class="loading-shell" aria-label="Loading Briefing Readiness">
+      <div></div>
+      <div></div>
+      <div></div>
+    </section>
+  } @else if (error()) {
+    <section class="empty-state">
+      <h2>Briefing readiness is unavailable</h2>
+      <p>{{ error() }}</p>
+      <button type="button" (click)="load()">Refresh Briefing Readiness</button>
+    </section>
+  } @else if (viewModel(); as model) {
+    <section class="briefing-readiness-hero" aria-label="Briefing Readiness summary">
+      <div class="lineage-summary-copy">
+        <p class="eyebrow">Missing Value Links</p>
+        <h2>Program > Initiative > Value Item > KPI / Metric</h2>
+        <p>
+          OutcomeLine is not a generic project tracker. This page only surfaces the few missing links
+          that block executive briefing clarity: unclear Program value, Initiatives without Value
+          Items, Value Items without KPI / Metric, missing dates, missing business value language,
+          and decisions that need leadership attention.
+        </p>
+      </div>
+      <div class="summary-strip">
+        @for (card of briefingReadinessSummaryCards(); track card.label) {
+          <article>
+            <span>{{ card.label }}</span>
+            <strong>{{ card.value }}</strong>
+            <p>{{ card.caption }}</p>
+          </article>
+        }
+      </div>
+    </section>
+
+    <section class="lineage-program-selector" aria-label="Select Program">
+      <label>
+        <span>Select Program</span>
+        <select
+          [value]="selectedLineageProgramId()"
+          (change)="setLineageProgram($any($event.target).value)"
+        >
+          <option value="all">All Programs</option>
+          @for (program of lineageProgramOptions(); track program.id) {
+            <option [value]="program.id">
+              {{ program.name }}
+            </option>
+          }
+        </select>
+      </label>
+      <p>
+        Showing briefing blockers for {{ selectedLineageProgramLabel() }}.
+      </p>
+    </section>
+
+    <section
+      id="briefing-readiness-issues"
+      class="briefing-readiness-sections"
+      aria-label="Missing Value Links"
+    >
+      <div class="phase-heading compact-heading">
+        <div>
+          <p class="eyebrow">Actionable blockers</p>
+          <h2>What must be fixed before the executive review?</h2>
+          <p>
+            Counts stay simple and every issue maps back to Program, Initiative, Value Item, or
+            KPI / Metric.
+          </p>
+        </div>
+      </div>
+
+      @for (section of briefingReadinessSections(); track section.id) {
+        <article class="briefing-readiness-section">
+          <header>
+            <div>
+              <p class="eyebrow">{{ section.title }}</p>
+              <h3>{{ section.summary }}</h3>
+            </div>
+            <strong>{{ section.count }}</strong>
+          </header>
+
+          @if (section.count) {
+            <div class="briefing-issue-grid">
+              @for (issue of section.issues; track issue.id) {
+                <article [ngClass]="briefingIssueClass(issue)">
+                  <div class="badge-row">
+                    <span>{{ label(issue.severity) }}</span>
+                    <span class="state-badge gap">Briefing blocker</span>
+                  </div>
+                  <small class="issue-hierarchy">{{ issue.hierarchy }}</small>
+                  <h4>{{ issue.title }}</h4>
+                  <p class="issue-message">{{ issue.message }}</p>
+                  <dl class="issue-action-brief">
+                    <div>
+                      <dt>Why it blocks the brief</dt>
+                      <dd>{{ issue.briefingBlocker }}</dd>
+                    </div>
+                    <div>
+                      <dt>Recommended next action</dt>
+                      <dd>{{ issue.recommendedAction }}</dd>
+                    </div>
+                  </dl>
+                  <small class="issue-context">Current context: {{ issue.context }}</small>
+                  <div class="drillback-actions">
+                    <button type="button" class="source-action" (click)="openBriefingIssue(issue)">
+                      {{ issue.actionLabel }}
+                    </button>
+                    @for (target of issueSourceTargets(issue); track target.label + target.contextLabel) {
+                      <button type="button" class="source-action" (click)="openSourceTarget(target)">
+                        {{ target.label }}
+                      </button>
+                    }
+                  </div>
+                </article>
+              }
+            </div>
+            @if (section.count > section.issues.length) {
+              <p class="more-issues-note">
+                {{ section.count - section.issues.length }} more in this category. Narrow by Program
+                or use backstage support detail for source context.
+              </p>
+            }
+          } @else {
+            <p class="empty-section-copy">{{ section.emptyMessage }}</p>
+          }
+        </article>
+      }
+    </section>
+
+    <details
+      id="backstage-support-detail"
+      class="lineage-advanced-panel"
+      aria-label="Briefing readiness support checks"
+      [open]="showBackstageSupport()"
+      (toggle)="showBackstageSupport.set($any($event.target).open)"
+    >
+      <summary>
+        <span>Briefing readiness support checks</span>
+        <small>Source proof, value link support, validation support, and contributor detail.</small>
+      </summary>
+
+    <section class="governance-executive-summary" aria-label="Backstage readiness support">
+      <div class="governance-summary-copy">
+        <p class="eyebrow">Secondary support readout</p>
+        <h2>Source proof and value link support remain available</h2>
+        <p>
+          This secondary panel keeps the existing review, source, coverage, and rule mechanics
+          available without making them the product owner’s default briefing checklist.
+        </p>
+      </div>
+      <div class="summary-strip">
+        @for (card of governanceMetricCards(model); track card.label) {
+          <article>
+            <span>{{ card.label }}</span>
+            <strong>{{ card.value }}</strong>
+            <p>{{ card.caption }}</p>
+          </article>
+        }
+      </div>
+    </section>
+
+    <ivt-executive-brief
+      class="governance-so-what"
+      [brief]="governanceSoWhatBrief(model)"
+    ></ivt-executive-brief>
+    <ivt-leadership-decision-ledger
+      [decisions]="governanceLeadershipDecisionLedger(model)"
+      summary="Summarizes saved support records and generated readiness gaps as leadership decisions, while detailed readiness context stays in the workbench."
+    ></ivt-leadership-decision-ledger>
+    <ivt-executive-attention-queue
+      [items]="governanceExecutiveAttentionQueue(model)"
+      eyebrow="Briefing readiness attention"
+      title="Value stories needing proof"
+      summary="Shows the few value stories that need source proof, forecast confirmation, blocker resolution, or value-link support before leadership use."
+    ></ivt-executive-attention-queue>
+
+    <section class="governance-attention-summary" aria-label="What needs attention?">
+      <div>
+        <p class="eyebrow">What needs attention?</p>
+        <h2>{{ governanceAttentionSummary(model) }}</h2>
+        <p>
+          Use the workbench tabs to review proof, source context, coverage, and value-story rules.
+        </p>
+      </div>
+      @if (topGovernanceAttention(model); as actions) {
+        @if (actions.length) {
+          <div class="attention-summary-list">
+            @for (action of actions; track action.id) {
+              <article>
+                <div class="badge-row">
+                  <span>{{ action.typeLabel }}</span>
+                  <span class="state-badge gap">Needs attention</span>
+                </div>
+                <strong>{{ action.benefitStory }}</strong>
+                <p>{{ action.issue }}</p>
+                <button type="button" class="source-action" (click)="openRepairAction(action)">
+                  Review readiness source
+                </button>
+              </article>
+            }
+          </div>
+        }
+      }
+    </section>
+
+    <nav class="tabs" aria-label="Backstage data integrity views">
+      @for (tab of tabs; track tab.id) {
+        <button
+          type="button"
+          [class.active]="activeTab() === tab.id"
+          (click)="activeTab.set(tab.id)"
+        >
+          {{ tab.label }}
+        </button>
+      }
+    </nav>
+
+    @if (activeTab() !== 'rules') {
+      <section class="governance-search-bar" aria-label="Briefing Readiness backstage search">
+        <label>
+          <span>Search backstage support</span>
+          <input
+            type="search"
+            [value]="templateRuleSearchInput()"
+            (input)="setTemplateRuleSearch($any($event.target).value)"
+            placeholder="Search value stories, missing links, support, owners, source systems"
+          />
+        </label>
+        @if (templateRuleSearch().trim()) {
+          <button type="button" (click)="setTemplateRuleSearch('')">Clear search</button>
+        }
+      </section>
+    }
+
+    @if (activeTab() === 'map') {
+      <section id="benefit-story-audit" class="outcome-map" aria-label="Value story support">
+        <div class="phase-heading compact-heading">
+          <div>
+            <p class="eyebrow">Value lineage</p>
+            <h2>Executive status</h2>
+          </div>
+          <div class="segmented-control" aria-label="Benefit story focus">
+            @for (mode of focusModes; track mode.id) {
+              <button
+                type="button"
+                [class.active]="focus() === mode.id"
+                (click)="focus.set(mode.id)"
+              >
+                {{ mode.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="outcome-story-section">
+          @for (outcome of filteredActiveOutcomeStories(model); track outcome.outcomeId) {
+            <article
+              class="outcome-card"
+              [class.needs-review]="reviewFlagCount(outcome)"
+              [attr.id]="'outcome-' + outcome.outcomeId"
+            >
+              <button
+                type="button"
+                class="outcome-card-header"
+                (click)="toggleOutcome(outcome.outcomeId)"
+              >
+                <div>
+                  <div class="badge-row">
+                    <span class="domain-pill">{{ outcome.operatingDomain }}</span>
+                    @if (outcome.isMapped) {
+                      <span class="state-badge accepted">Accepted value link</span>
+                    }
+                    <span [ngClass]="readinessBadgeClass(outcome)">
+                      {{ readinessStateLabel(outcome) }}
+                    </span>
+                  </div>
+                  <p class="eyebrow">Value story candidate</p>
+                  <h2>{{ benefitStoryTitle(outcome) }}</h2>
+                  <p>{{ operatingContext(outcome) }}</p>
+                </div>
+                <strong>{{ readinessStateLabel(outcome) }}</strong>
+              </button>
+              <div class="story-readiness-grid">
+                <span>
+                  <strong>Investment or roadmap work</strong>
+                  {{ auditInvestment(outcome) }}
+                </span>
+                <span>
+                  <strong>Expected benefit</strong>
+                  {{ auditExpectedBenefit(outcome) }}
+                </span>
+                <span>
+                  <strong>Proof basis</strong>
+                  {{ auditEvidenceBasis(outcome) }}
+                </span>
+                <span>
+                  <strong>Attribution caveat</strong>
+                  {{ auditAttributionCaveat(outcome) }}
+                </span>
+                <span>
+                  <strong>Next readiness step</strong>
+                  {{ auditNextReadinessStep(outcome) }}
+                </span>
+              </div>
+              <ivt-readiness-explanation
+                [explanation]="governanceReadinessExplanation(outcome)"
+              ></ivt-readiness-explanation>
+              <p>{{ outcome.executiveSummary || outcome.executiveInterpretation }}</p>
+              @if (expandedOutcomeIds().has(outcome.outcomeId)) {
+                <div class="benefit-preview-grid">
+                  <span>
+                    <strong>Operating Path to Benefit</strong>
+                    {{
+                      outcome.primaryOutcomeChain
+                        ? outcome.primaryOutcomeChain.roadmapWorkLabel +
+                          ' -> ' +
+                          outcome.primaryOutcomeChain.leadingIndicatorLabel +
+                          ' -> ' +
+                          outcome.primaryOutcomeChain.outcomeLabel
+                        : operatingContext(outcome)
+                    }}
+                  </span>
+                  <span>
+                    <strong>Primary Investments</strong>
+                    {{ names(outcome.topLinkedPrograms) }}
+                  </span>
+                  <span>
+                    <strong>Primary Roadmap Drivers</strong>
+                    {{ names(outcome.topLinkedValueItems) }}
+                  </span>
+                </div>
+                <div class="detail-grid">
+                  <span
+                    >Roadmap drivers <strong>{{ outcome.uniqueValueItemCount }}</strong></span
+                  >
+                  <span
+                    >Proof records <strong>{{ outcome.uniqueEvidenceSignalCount }}</strong></span
+                  >
+                  <span
+                    >Review posture <strong>{{ outcome.primaryReviewReadiness }}</strong></span
+                  >
+                </div>
+              }
+            </article>
+          } @empty {
+            <section class="empty-state">
+              <h2>No briefable benefit stories are mapped yet.</h2>
+              <p>Connect roadmap work to outcome evidence before using this governance readout.</p>
+            </section>
+          }
+        </div>
+
+        <section
+          class="available-outcomes"
+          aria-label="Outcome Areas Not Yet Connected to Active Benefit Stories"
+        >
+          <button
+            type="button"
+            class="available-outcomes-toggle"
+            (click)="showAvailable.set(!showAvailable())"
+          >
+            <span>
+              {{ availableOutcomes(model).length }} configured outcome areas have no active mapped
+              roadmap contribution.
+            </span>
+            <strong>{{ showAvailable() || focus() === 'unmapped' ? 'Hide' : 'Show' }}</strong>
+          </button>
+          @if (showAvailable() || focus() === 'unmapped') {
+            <div class="available-outcome-grid">
+              @for (outcome of availableOutcomes(model); track outcome.outcomeId) {
+                <article
+                  class="outcome-card available-card"
+                  [attr.id]="'outcome-' + outcome.outcomeId"
+                >
+                  <div class="badge-row">
+                    <span class="domain-pill">{{ outcome.operatingDomain }}</span>
+                    <span class="state-badge gap">Unresolved readiness gap</span>
+                  </div>
+                  <h2>{{ outcome.outcomeName }}</h2>
+                  <p>
+                    OutcomeLine maps roadmap contribution here only after active work and proof are
+                    linked. This is not an OutcomeLine-owned enterprise measure baseline.
+                  </p>
+                </article>
+              }
+            </div>
+          }
+        </section>
+      </section>
+    }
+
+    @if (activeTab() === 'actions') {
+      <section id="readiness-guidance" class="panel-grid" aria-label="Proof Readiness Guidance">
+        <header class="section-heading">
+          <div>
+            <p class="eyebrow">Value story readiness</p>
+            <h2>Attention guidance</h2>
+            <p>
+              Generated suggestions and saved support records stay separate so this remains a
+              benefit-story quality workspace, not an admin console.
+            </p>
+          </div>
+        </header>
+        @if (filteredPersistedRepairActions().length) {
+          <section
+            class="repair-action-group persisted-repair-list"
+            aria-label="Saved support records"
+          >
+            <header>
+              <span>{{ filteredPersistedRepairActions().length }} saved records</span>
+              <h2>Saved support records</h2>
+              <p>
+                Compact records tied to source quality, value wording, forecast validation, or
+                briefing readiness. They stay separate from generated guidance.
+              </p>
+            </header>
+            @for (action of filteredPersistedRepairActions(); track action.id) {
+              <article class="persisted-action-card" [ngClass]="action.priority">
+                <div class="badge-row">
+                  <span class="state-badge saved">Saved support record</span>
+                  <span>{{ repairPriorityLabel(action) }}</span>
+                </div>
+                <h3>{{ persistedActionTitle(action) }}</h3>
+                <p>{{ persistedActionDescription(action) }}</p>
+                <p class="readiness-step">
+                  <strong>Readiness step</strong>
+                  {{ persistedActionNextStep(action) }}
+                </p>
+                <small>{{ persistedActionScope(action) }}</small>
+                <small>{{ repairStatusLabel(action) }}</small>
+                <small>{{ persistedActionOwner(action) }}</small>
+                <small>{{ persistedActionDue(action) }}</small>
+                <small>{{ persistedActionAuditLabel(action) }}</small>
+                @if (latestRepairReviewNote(action); as reviewNote) {
+                  <p class="review-note-readout">
+                    <strong>Latest review note</strong>
+                    {{ reviewNote }}
+                  </p>
+                }
+                <button
+                  type="button"
+                  class="source-action"
+                  (click)="openPersistedActionSource(action)"
+                >
+                  {{ persistedActionSourceLabel(action) }}
+                </button>
+                <details class="governance-review-panel">
+                  <summary>Update support review</summary>
+                  <div class="governance-review-grid">
+                    <label class="governance-review-field">
+                      <span>Review owner</span>
+                      <input
+                        type="text"
+                        [value]="repairReviewDraft(action).ownerName"
+                        [disabled]="isRepairActionSaving(action)"
+                        [attr.aria-label]="'Review owner for ' + action.title"
+                        (input)="
+                          updateRepairReviewDraft(action, 'ownerName', $any($event.target).value)
+                        "
+                        placeholder="Name or role"
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      class="source-action"
+                      [disabled]="!canSaveReviewOwner(action)"
+                      (click)="saveReviewOwner(action)"
+                    >
+                      Save owner
+                    </button>
+                    <label class="governance-review-field">
+                      <span>Next proof step due</span>
+                      <input
+                        type="date"
+                        [value]="repairReviewDraft(action).dueDate"
+                        [disabled]="isRepairActionSaving(action)"
+                        [attr.aria-label]="'Next proof step due for ' + action.title"
+                        (input)="
+                          updateRepairReviewDraft(action, 'dueDate', $any($event.target).value)
+                        "
+                      />
+                    </label>
+                    <button
+                      type="button"
+                      class="source-action"
+                      [disabled]="!canSaveNextProofDate(action)"
+                      (click)="saveNextProofDate(action)"
+                    >
+                      Save date
+                    </button>
+                  </div>
+                  <label class="governance-review-field review-note-field">
+                    <span>Review note</span>
+                    <textarea
+                      rows="3"
+                      [value]="repairReviewDraft(action).reviewNote"
+                      [disabled]="isRepairActionSaving(action)"
+                      [attr.aria-label]="'Review note for ' + action.title"
+                      (input)="
+                        updateRepairReviewDraft(action, 'reviewNote', $any($event.target).value)
+                      "
+                      placeholder="Record what evidence, attribution, or forecast validation changed"
+                    ></textarea>
+                  </label>
+                  <div class="governance-review-actions">
+                    <button
+                      type="button"
+                      class="source-action"
+                      [disabled]="!canRecordRepairReview(action)"
+                      (click)="recordRepairReview(action)"
+                    >
+                      Record review note
+                    </button>
+                    @if (action.status === 'resolved') {
+                      <button
+                        type="button"
+                        class="source-action"
+                        [disabled]="isRepairActionSaving(action)"
+                        (click)="reopenRepairAction(action)"
+                      >
+                        Reopen for evidence review
+                      </button>
+                    } @else {
+                      <button
+                        type="button"
+                        class="source-action"
+                        [disabled]="isRepairActionSaving(action)"
+                        (click)="resolveRepairAction(action)"
+                      >
+                        Resolve after review
+                      </button>
+                    }
+                  </div>
+                  @if (repairActionError(action); as message) {
+                    <p class="governance-review-error" role="alert">{{ message }}</p>
+                  }
+                </details>
+              </article>
+            }
+          </section>
+        }
+        @for (group of repairActionGroups(model); track group.label) {
+          <section class="repair-action-group" [ngClass]="group.severity">
+            <header>
+              <span>{{ group.actions.length }} readiness steps</span>
+              <h2>{{ group.label }}</h2>
+              <p>{{ group.caption }}</p>
+            </header>
+            @for (action of group.actions; track action.id) {
+              <article class="repair-action-card" [ngClass]="action.severity">
+                <div class="badge-row">
+                  <span class="state-badge generated">Generated guidance - not saved yet</span>
+                  <span class="state-badge gap">Unresolved readiness gap</span>
+                </div>
+                <strong>{{ action.typeLabel }}</strong>
+                <h3>{{ action.benefitStory }}</h3>
+                <p>{{ action.issue }}</p>
+                <small
+                  >Generated guidance; save a governance record only when follow-up needs a
+                  trail.</small
+                >
+                <small>Source path: {{ sourcePathLabel(action) }}</small>
+                <small>{{ repairRoadmapContext(action) }}</small>
+                @if (generatedSourceTargets(action); as targets) {
+                  @if (targets.length) {
+                    <div class="drillback-actions" aria-label="Generated guidance source context">
+                      @for (target of targets; track target.label + target.contextLabel) {
+                        <button
+                          type="button"
+                          class="source-action"
+                          (click)="openSourceTarget(target)"
+                        >
+                          {{ target.label }}
+                        </button>
+                      }
+                    </div>
+                  }
+                }
+                <button type="button" (click)="openRepairAction(action)">
+                  Open readiness source
+                </button>
+              </article>
+            }
+          </section>
+        } @empty {
+          <section class="empty-state">
+            <h2>No generated value-story guidance is needed.</h2>
+            <p>The current roadmap value story audit has no generated readiness gaps.</p>
+          </section>
+        }
+      </section>
+    }
+
+    @if (activeTab() === 'gaps') {
+      <section id="benefit-gaps" class="panel-grid" aria-label="Benefit Gaps">
+        @for (gap of filteredGaps(model); track gap.gapId) {
+          <article class="gap-card" [ngClass]="gap.severity" [attr.id]="gap.gapId">
+            <div class="badge-row">
+              <span>{{ label(gap.severity) }}</span>
+              <span class="state-badge gap">Unresolved proof/readiness gap</span>
+            </div>
+            <h2>{{ gapTitle(gap) }}</h2>
+            <strong>{{ gap.count }}</strong>
+            <p>{{ gapCopy(gap) }}</p>
+            @if (gapSourceTargets(gap); as targets) {
+              @if (targets.length) {
+                <div class="drillback-actions" aria-label="Gap source context">
+                  @for (target of targets; track target.label + target.contextLabel) {
+                    <button type="button" class="source-action" (click)="openSourceTarget(target)">
+                      {{ target.label }}
+                    </button>
+                  }
+                </div>
+              }
+            }
+            <footer>{{ gap.recommendedAction }}</footer>
+          </article>
+        } @empty {
+          <section class="empty-state">
+            <h2>No value-story gaps need attention.</h2>
+            <p>Outcome linkage and evidence coverage are clean for this projection.</p>
+          </section>
+        }
+      </section>
+    }
+
+    @if (activeTab() === 'evidence') {
+      <section id="evidence-register" class="panel-grid" aria-label="Proof support records">
+        @for (entry of filteredEvidenceEntries(model); track entry.evidenceId) {
+          <article class="evidence-card" [attr.id]="'evidence-' + entry.evidenceId">
+            <div class="badge-row">
+              <span>{{ entry.evidenceTypeLabel }}</span>
+              <span class="state-badge saved">Saved evidence record</span>
+            </div>
+            <h2>{{ entry.signalName }}</h2>
+            <p>{{ entry.signalSummary }}</p>
+            <small>{{ sourceText(entry) }} / {{ entry.executiveUse }}</small>
+            @if (evidenceSourceTargets(entry); as targets) {
+              @if (targets.length) {
+                <div class="drillback-actions" aria-label="Proof source context">
+                  @for (target of targets; track target.label + target.contextLabel) {
+                    <button type="button" class="source-action" (click)="openSourceTarget(target)">
+                      {{ target.label }}
+                    </button>
+                  }
+                </div>
+              }
+            }
+          </article>
+        } @empty {
+          <section class="empty-state">
+            <h2>This roadmap value story needs proof before it is ready to brief.</h2>
+            <p>Proof will appear here once contributors attach proof signals to value items.</p>
+          </section>
+        }
+      </section>
+    }
+
+    @if (activeTab() === 'coverage') {
+      <section id="coverage-matrix" class="coverage-shell" aria-label="Coverage detail">
+        <div class="coverage-filter-bar" aria-label="Coverage detail focus">
+          @for (mode of coverageFocusModes; track mode.id) {
+            <button
+              type="button"
+              [class.active]="coverageFocusMode() === mode.id"
+              (click)="coverageFocusMode.set(mode.id)"
+            >
+              {{ mode.label }}
+            </button>
+          }
+        </div>
+        @for (row of filteredCoverageRows(model); track row.programId) {
+          <article class="coverage-row">
+            <h2>{{ row.programName }}</h2>
+            <p>{{ row.programObjective || row.programThesis }}</p>
+            <div class="coverage-cells">
+              @if (visibleCoverageCells(row); as cells) {
+                @for (cell of cells; track cell.outcomeId) {
+                  <span [ngClass]="coverageCellClasses(cell)">
+                    {{ cell.outcomeName }}: {{ coverageStatusLabel(cell) }}
+                  </span>
+                } @empty {
+                  <span class="coverage-empty">No outcome coverage matches this focus.</span>
+                }
+              }
+            </div>
+          </article>
+        } @empty {
+          <section class="empty-state">
+            <h2>No program-to-outcome coverage is mapped yet.</h2>
+            <p>Coverage appears after roadmap work is linked to supported business outcomes.</p>
+          </section>
+        }
+      </section>
+    }
+
+    @if (activeTab() === 'rules') {
+      <section id="mapping-rules" class="rules-shell" aria-label="Value Story Rules">
+        <div class="rules-toolbar">
+          <div>
+            <p class="eyebrow">Value story rules</p>
+            <h2>Reusable Value Language Governance</h2>
+            <p>
+              Filter rules by outcome language, operating evidence, category, source system, and
+              review posture.
+            </p>
+          </div>
+          <span class="rules-count-pill">
+            {{ filteredTemplateRuleCount(model) }} of {{ model.templateRules.length }} rules
+          </span>
+        </div>
+
+        <div class="rules-filter-bar">
+          <label>
+            <span>Search rules</span>
+            <input
+              type="search"
+              [value]="templateRuleSearchInput()"
+              (input)="setTemplateRuleSearch($any($event.target).value)"
+              placeholder="Outcome, measure, evidence, category, source"
+            />
+          </label>
+          <label>
+            <span>Domain</span>
+            <select
+              [value]="templateRuleDomainFilter()"
+              (change)="templateRuleDomainFilter.set($any($event.target).value)"
+            >
+              <option value="">All domains</option>
+              @for (domain of templateRuleFilterOptions(model).domains; track domain) {
+                <option [value]="domain">{{ domain }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span>Outcome</span>
+            <select
+              [value]="templateRuleOutcomeFilter()"
+              (change)="templateRuleOutcomeFilter.set($any($event.target).value)"
+            >
+              <option value="">All outcomes</option>
+              @for (outcome of templateRuleFilterOptions(model).outcomes; track outcome) {
+                <option [value]="outcome">{{ outcome }}</option>
+              }
+            </select>
+          </label>
+          <label>
+            <span>Proof type</span>
+            <select
+              [value]="templateRuleEvidenceFilter()"
+              (change)="templateRuleEvidenceFilter.set($any($event.target).value)"
+            >
+              <option value="">All evidence</option>
+              @for (evidence of templateRuleFilterOptions(model).evidence; track evidence) {
+                <option [value]="evidence">{{ evidence }}</option>
+              }
+            </select>
+          </label>
+        </div>
+
+        @for (group of groupedTemplateRules(model); track group.domain) {
+          <section class="rule-domain-group">
+            <header>
+              <h3>{{ group.domain }}</h3>
+              <span>{{ group.rules.length }} rules</span>
+            </header>
+            <div class="rules-grid">
+              @for (rule of group.rules; track rule.ruleId) {
+                <article
+                  class="rule-card"
+                  [ngClass]="rule.ruleHealth"
+                  [attr.id]="'rule-' + rule.ruleId"
+                >
+                  <div class="badge-row">
+                    <span>{{ rule.valueCategory }} / {{ rule.templateFamily }}</span>
+                    <span class="state-badge saved">Saved value-story rule</span>
+                  </div>
+                  <h2>
+                    @for (segment of highlightRuleText(rule.templateName); track $index) {
+                      <mark [class.match]="segment.match">{{ segment.text }}</mark>
+                    }
+                  </h2>
+                  <p>
+                    @for (segment of highlightRuleText(rule.usedWhen); track $index) {
+                      <mark [class.match]="segment.match">{{ segment.text }}</mark>
+                    }
+                  </p>
+                  <div class="rule-metadata">
+                    <span>{{
+                      rule.primaryOutcomeName || rule.likelyOutcomeNames[0] || 'Outcome pending'
+                    }}</span>
+                    <span>
+                      {{
+                        rule.primaryLeadingIndicatorNames[0] ||
+                          rule.likelyLeadingIndicatorNames[0] ||
+                          'Measure pending'
+                      }}
+                    </span>
+                    <span>{{ rule.defaultEvidenceTypes.join(', ') || 'Proof pending' }}</span>
+                  </div>
+                  <p class="preview-wording">
+                    {{
+                      rule.suggestionPreview.suggestedLeadershipWording ||
+                        rule.leadershipInterpretationTemplate
+                    }}
+                  </p>
+                </article>
+              }
+            </div>
+          </section>
+        } @empty {
+          <section class="empty-state">
+            <h2>No value-story rules match that value language.</h2>
+            <p>
+              Try clearer business outcome words, operating measure terms, evidence language, or
+              operational area terms.
+            </p>
+          </section>
+        }
+      </section>
+    }
+    </details>
+  }
+</main>

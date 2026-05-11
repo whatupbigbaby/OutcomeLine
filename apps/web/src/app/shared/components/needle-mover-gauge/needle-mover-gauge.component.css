@@ -1,0 +1,273 @@
+:host {
+  display: block;
+}
+
+.needle-mover-gauge {
+  position: relative;
+  --needle-color: #06b6d4;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  width: min(100%, 440px);
+  margin-inline: auto;
+  border: 1px solid rgb(226 232 240 / 92%);
+  border-radius: 8px;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 96%), rgb(248 250 252 / 96%)),
+    radial-gradient(circle at 50% 80%, color-mix(in srgb, var(--needle-color) 16%, transparent), transparent 44%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 80%),
+    0 18px 45px rgb(15 23 42 / 10%);
+  padding: 1rem 1rem 0.85rem;
+  outline: none;
+  transition:
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease,
+    filter 160ms ease;
+}
+
+.needle-mover-gauge:not(.is-readonly):not(.is-disabled):hover {
+  border-color: color-mix(in srgb, var(--needle-color) 46%, #cbd5e1);
+  filter: brightness(1.015);
+}
+
+.needle-mover-gauge:focus-visible {
+  border-color: color-mix(in srgb, var(--needle-color) 68%, #0f172a);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--needle-color) 24%, transparent),
+    0 18px 45px rgb(15 23 42 / 12%);
+}
+
+.needle-mover-gauge.is-dragging {
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--needle-color) 18%, transparent),
+    0 22px 50px color-mix(in srgb, var(--needle-color) 18%, rgb(15 23 42 / 8%));
+}
+
+.needle-mover-gauge.is-disabled {
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+
+.needle-mover-gauge.is-readonly .track-hit-zone,
+.needle-mover-gauge.is-disabled .track-hit-zone {
+  cursor: default;
+}
+
+.needle-mover-gauge.has-error {
+  border-color: #ef4444;
+}
+
+.gauge-svg {
+  width: 100%;
+  aspect-ratio: 1.6;
+  overflow: visible;
+  touch-action: none;
+  user-select: none;
+}
+
+.track-hit-zone {
+  fill: none;
+  stroke: transparent;
+  stroke-linecap: round;
+  stroke-width: 58;
+  cursor: grab;
+  pointer-events: stroke;
+}
+
+.is-dragging .track-hit-zone {
+  cursor: grabbing;
+}
+
+.track-arc,
+.active-arc {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.track-arc {
+  stroke: #e2e8f0;
+  stroke-width: 22;
+}
+
+.active-arc {
+  filter: drop-shadow(0 6px 12px color-mix(in srgb, var(--needle-color) 25%, transparent));
+  stroke-width: 23;
+  transition: d 180ms ease-out;
+}
+
+.is-dragging .active-arc {
+  transition: none;
+}
+
+.tick-layer line {
+  stroke: #94a3b8;
+  stroke-linecap: round;
+  stroke-width: 2;
+  opacity: 0.55;
+}
+
+.tick-layer line.major {
+  stroke: #475569;
+  stroke-width: 3;
+  opacity: 0.78;
+}
+
+.needle-layer {
+  filter: url(#needle-soft-shadow);
+  transition: transform 180ms cubic-bezier(0.22, 0.8, 0.18, 1);
+}
+
+.is-dragging .needle-layer {
+  transition: none;
+}
+
+.needle {
+  fill: var(--needle-color);
+  stroke: rgb(255 255 255 / 72%);
+  stroke-width: 1.2;
+}
+
+.needle-cap {
+  fill: #ffffff;
+  stroke: var(--needle-color);
+  stroke-width: 5;
+  transition:
+    r 160ms ease,
+    stroke-width 160ms ease;
+}
+
+.needle-core {
+  fill: #0f172a;
+}
+
+.is-dragging .needle-cap {
+  r: 17;
+  stroke-width: 6;
+}
+
+.score-center {
+  position: absolute;
+  top: 65.5%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  pointer-events: none;
+  text-align: center;
+}
+
+.score-center strong {
+  margin-top: -0.85rem;
+  color: var(--needle-color);
+  font-size: 3.35rem;
+  font-weight: 950;
+  letter-spacing: 0;
+  line-height: 0.95;
+  text-shadow: 0 1px 0 white;
+}
+
+.score-center span {
+  color: #0f172a;
+  font-size: 0.82rem;
+  font-weight: 900;
+  letter-spacing: 0;
+}
+
+.score-center em {
+  color: #475569;
+  font-size: 0.78rem;
+  font-style: normal;
+  font-weight: 800;
+}
+
+.score-anchors {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: auto;
+  color: #64748b;
+  font-size: 0.74rem;
+  font-weight: 850;
+}
+
+.score-anchors span:nth-child(2) {
+  color: #334155;
+}
+
+.score-error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.needle-mover-gauge.is-compact {
+  width: min(100%, 280px);
+  padding: 0.7rem 0.75rem 0.65rem;
+  box-shadow: 0 10px 22px rgb(15 23 42 / 8%);
+}
+
+.is-compact .score-center strong {
+  font-size: 2.15rem;
+  margin-top: -0.45rem;
+}
+
+.is-compact .score-center span,
+.is-compact .score-center em,
+.is-compact .score-anchors {
+  font-size: 0.68rem;
+}
+
+:host-context(body.dark-mode) .needle-mover-gauge {
+  border-color: #31433f;
+  background:
+    linear-gradient(180deg, rgb(16 21 20 / 0.98), rgb(10 17 15 / 0.98)),
+    radial-gradient(circle at 50% 80%, color-mix(in srgb, var(--needle-color) 24%, transparent), transparent 46%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 20px 48px rgb(0 0 0 / 0.38);
+}
+
+:host-context(body.dark-mode) .track-arc {
+  stroke: #263633;
+}
+
+:host-context(body.dark-mode) .tick-layer line {
+  stroke: #7f9690;
+}
+
+:host-context(body.dark-mode) .tick-layer line.major {
+  stroke: #c2d6d1;
+}
+
+:host-context(body.dark-mode) .needle {
+  stroke: rgb(5 8 7 / 0.72);
+}
+
+:host-context(body.dark-mode) .needle-cap {
+  fill: #101514;
+}
+
+:host-context(body.dark-mode) .needle-core {
+  fill: #ecfffb;
+}
+
+:host-context(body.dark-mode) .score-center strong {
+  text-shadow: 0 1px 0 rgb(0 0 0 / 0.55);
+}
+
+:host-context(body.dark-mode) .score-center span,
+:host-context(body.dark-mode) .score-anchors span:nth-child(2) {
+  color: #f3faf7;
+}
+
+:host-context(body.dark-mode) .score-center em,
+:host-context(body.dark-mode) .score-anchors {
+  color: #a8bab5;
+}

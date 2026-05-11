@@ -1,0 +1,23 @@
+.catalog-empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 3rem 1rem;
+  text-align: center;
+}
+
+.value-empty-state {
+  display: grid;
+  gap: 0.55rem;
+  justify-items: start;
+  padding: 0.9rem;
+  background: var(--surface-2);
+}
+
+.value-empty-state h4 {
+  margin: 0;
+}
+
+.empty-copy {
+  color: var(--muted);
+}

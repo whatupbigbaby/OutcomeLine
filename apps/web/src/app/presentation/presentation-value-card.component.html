@@ -1,0 +1,25 @@
+<article
+  class="presentation-value-card"
+  [attr.data-state]="tone"
+  [attr.data-score-tier]="scoreTier"
+  [attr.data-grouped]="count > 1 ? 'true' : null"
+  [attr.data-highlight]="highlightRole"
+  [attr.aria-label]="ariaLabel"
+  [title]="ariaLabel"
+>
+  <div class="presentation-value-card-heading">
+    <p class="presentation-value-card-title">{{ titleText }}</p>
+    <div class="presentation-value-card-badges">
+      <span class="presentation-value-status">{{ statusLabel }}</span>
+      <strong
+        class="presentation-value-score"
+        [attr.aria-label]="scoreAccessibleLabel"
+        [title]="scoreAccessibleLabel"
+      >
+        {{ scoreText }}
+      </strong>
+    </div>
+  </div>
+  <i class="presentation-value-card-divider" aria-hidden="true"></i>
+  <p class="presentation-value-card-business">{{ businessValueText }}</p>
+</article>

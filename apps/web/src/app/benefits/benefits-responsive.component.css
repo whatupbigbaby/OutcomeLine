@@ -1,0 +1,260 @@
+.presentation-benefits,
+.capture-benefits {
+  min-height: 100vh;
+  padding: 1.2rem 1.35rem 1.35rem;
+  background: var(--bg);
+  color: var(--text);
+  overflow-x: hidden;
+}
+
+.capture-benefits {
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f5f8f6;
+  --line: #d7dfdb;
+  --text: #1a1f1d;
+  --ink: #111827;
+  --muted: #5b6762;
+  --primary: #0f8f84;
+  --primary-strong: #0a6b63;
+  --accent: #e11d48;
+  --gold: #d97706;
+  --green: #10b981;
+  background: #ffffff;
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+.capture-benefits,
+.capture-benefits * {
+  max-width: 100%;
+}
+
+.capture-benefits .benefit-story-nav,
+.capture-benefits .header-actions,
+.capture-benefits .trend-entry-actions,
+.capture-benefits .benefit-detail,
+.capture-benefits .detail-scrim {
+  display: none !important;
+}
+
+.capture-benefits .benefits-header,
+.capture-benefits .executive-briefing-note,
+.capture-benefits .executive-takeaways article,
+.capture-benefits .readiness-decision-snapshot article,
+.capture-benefits .impact-group,
+.capture-benefits .impact-card,
+.capture-benefits .area-card,
+.capture-benefits .story-card,
+.capture-benefits .attention-list article,
+.capture-benefits .working-capital-proof > div,
+.capture-benefits .evidence-list > div,
+.capture-benefits .story-disclosure.static-disclosure {
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+
+.capture-benefits .section-heading {
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.capture-benefits .benefit-statement,
+.capture-benefits .story-context strong,
+.capture-benefits .decision-row p {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.presentation-benefits {
+  display: grid;
+  align-content: start;
+}
+
+.presentation-benefits .benefits-header,
+.capture-benefits .benefits-header {
+  margin-bottom: 1rem;
+}
+
+.presentation-benefits .executive-briefing-note,
+.capture-benefits .executive-briefing-note {
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 0.9fr);
+  box-shadow: none;
+}
+
+.presentation-benefits h1,
+.capture-benefits h1 {
+  font-size: clamp(2.35rem, 4vw, 4.75rem);
+}
+
+.presentation-benefits .benefit-board-slide h1 {
+  font-size: clamp(2.05rem, 3vw, 3.35rem);
+}
+
+.presentation-benefits .impact-strip,
+.capture-benefits .impact-strip {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.presentation-benefits .impact-group .impact-strip,
+.capture-benefits .impact-group .impact-strip {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+}
+
+.presentation-benefits .portfolio-summary,
+.capture-benefits .portfolio-summary {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.capture-benefits .readiness-decision-snapshot .portfolio-summary {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.presentation-benefits .area-grid,
+.capture-benefits .area-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.presentation-benefits .story-grid,
+.capture-benefits .story-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.presentation-benefits .story-card,
+.capture-benefits .story-card,
+.presentation-benefits .area-card,
+.capture-benefits .area-card,
+.presentation-benefits .portfolio-summary article,
+.capture-benefits .portfolio-summary article,
+.presentation-benefits .impact-card,
+.capture-benefits .impact-card {
+  box-shadow: none;
+}
+
+@media (max-width: 1280px) {
+  .board-header,
+  .board-body {
+    grid-template-columns: 1fr;
+  }
+
+  .board-impact-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .benefit-board-slide {
+    min-height: auto;
+  }
+}
+
+@media (max-width: 1180px) {
+  .executive-takeaways,
+  .benefit-primary-metrics,
+  .outcome-story-grid,
+  .movement-support-row,
+  .headline-impact-groups,
+  .impact-strip,
+  .portfolio-summary,
+  .area-grid,
+  .story-grid,
+  .story-scan-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .headline-impact-groups,
+  .readiness-decision-snapshot,
+  .scope-grid,
+  .benefit-trends-entry,
+  .benefit-search-panel {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 760px) {
+  .benefits-page {
+    padding: 1rem;
+  }
+
+  .benefits-header,
+  .executive-briefing-note,
+  .section-heading,
+  .decision-row,
+  .attention-list article {
+    display: grid;
+  }
+
+  .header-actions {
+    justify-content: start;
+  }
+
+  .trend-entry-rollup {
+    grid-template-columns: 1fr;
+  }
+
+  .impact-strip,
+  .executive-takeaways,
+  .benefit-primary-metrics,
+  .outcome-story-grid,
+  .outcome-story-context,
+  .movement-support-row,
+  .readiness-decision-snapshot,
+  .headline-impact-groups,
+  .board-decision-grid,
+  .board-impact-row,
+  .board-proof-grid,
+  .board-evidence-list,
+  .board-story-card footer,
+  .portfolio-summary,
+  .decision-snapshot,
+  .area-grid,
+  .story-grid,
+  .story-scan-grid,
+  .scope-grid,
+  .working-capital-proof,
+  .evidence-list,
+  .benefits-loading {
+    grid-template-columns: 1fr;
+  }
+
+  .attention-list article > div:last-child {
+    justify-items: start;
+    text-align: left;
+  }
+}
+
+@media print {
+  .capture-benefits {
+    min-height: auto;
+    padding: 0.25in;
+    background: #ffffff !important;
+    color: #1a1f1d;
+    overflow: visible;
+  }
+
+  .capture-benefits .benefits-header {
+    margin-bottom: 0.18in;
+  }
+
+  .capture-benefits .executive-briefing-note,
+  .capture-benefits .readiness-decision-snapshot,
+  .capture-benefits .headline-impact-groups,
+  .capture-benefits .area-grid,
+  .capture-benefits .story-grid,
+  .capture-benefits .story-scan-grid {
+    gap: 0.12in;
+  }
+
+  .capture-benefits .story-grid,
+  .capture-benefits .area-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .capture-benefits .story-card,
+  .capture-benefits .area-card,
+  .capture-benefits .impact-card,
+  .capture-benefits .portfolio-summary article {
+    box-shadow: none !important;
+  }
+}

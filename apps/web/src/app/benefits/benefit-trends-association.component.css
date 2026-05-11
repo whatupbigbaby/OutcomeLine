@@ -1,0 +1,73 @@
+.trend-caveat-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.42rem;
+  align-items: center;
+  margin-top: -0.2rem;
+  border: 1px solid color-mix(in srgb, var(--primary) 14%, var(--line));
+  border-radius: 8px;
+  padding: 0.52rem 0.62rem;
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+}
+
+.trend-caveat-row span,
+.chart-annotation-row span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.45rem;
+  border-radius: 999px;
+  padding: 0.18rem 0.44rem;
+  font-size: 0.68rem;
+  font-weight: 850;
+}
+
+.trend-caveat-row span {
+  color: color-mix(in srgb, var(--primary-strong) 82%, var(--text));
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  text-transform: uppercase;
+}
+
+.trend-caveat-row small {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 760;
+  line-height: 1.35;
+}
+
+.chart-annotation-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.38rem;
+  align-items: center;
+  margin-top: 0.55rem;
+}
+
+.chart-annotation-row span {
+  min-height: 1.62rem;
+  border: 1px solid color-mix(in srgb, var(--line) 74%, transparent);
+  color: var(--muted);
+  background: var(--surface);
+  font-weight: 820;
+}
+
+.value-marker-list p {
+  grid-column: 2 / -1;
+  margin: -0.36rem 0 0;
+  overflow-wrap: anywhere;
+  color: color-mix(in srgb, var(--muted) 82%, var(--text));
+  font-size: 0.72rem;
+  font-weight: 760;
+  line-height: 1.3;
+}
+
+@media (max-width: 760px) {
+  .trend-caveat-row {
+    display: grid;
+  }
+
+  .value-marker-list p {
+    grid-column: 1;
+    margin-top: -0.3rem;
+  }
+}

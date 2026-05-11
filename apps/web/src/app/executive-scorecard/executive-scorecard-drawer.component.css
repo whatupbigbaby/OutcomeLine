@@ -1,0 +1,262 @@
+.scorecard-drawer-backdrop {
+  position: fixed;
+  z-index: 70;
+  inset: 0;
+  background: rgb(0 0 0 / 54%);
+  backdrop-filter: blur(2px);
+}
+
+.scorecard-drawer {
+  position: fixed;
+  z-index: 71;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  width: min(460px, 92vw);
+  overflow-y: auto;
+  border-left: 1px solid var(--line);
+  background:
+    radial-gradient(circle at 0% 0%, rgb(20 184 166 / 0.12), transparent 18rem),
+    var(--surface);
+  padding: 24px;
+  color: var(--text);
+  box-shadow: -18px 0 42px rgb(0 0 0 / 32%);
+}
+
+.scorecard-drawer h2 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+
+.drawer-close {
+  justify-self: end;
+  min-height: 34px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface-2);
+  color: var(--text);
+  padding: 0.45rem 0.7rem;
+  font-weight: 900;
+}
+
+.scorecard-drawer li {
+  display: grid;
+  gap: 6px;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.scorecard-drawer strong {
+  font-size: 0.95rem;
+}
+
+.scorecard-drawer ul {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scorecard-drawer span,
+.scorecard-drawer small {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 850;
+}
+
+.scorecard-drawer small {
+  width: max-content;
+  max-width: 100%;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in srgb, white 86%, var(--gold));
+  padding: 0.16rem 0.42rem;
+  color: #8a6218;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.scorecard-drawer p {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.35;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.scorecard-drawer-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 4px 0 2px;
+  border: 1px solid color-mix(in srgb, var(--primary) 18%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-2) 72%, transparent);
+  padding: 10px;
+}
+
+.scorecard-drawer-detail-grid div {
+  display: grid;
+  min-width: 0;
+  gap: 2px;
+}
+
+.scorecard-drawer-detail-grid .wide,
+.drawer-edit-form .wide {
+  grid-column: 1 / -1;
+}
+
+.scorecard-drawer-detail-grid dt {
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 950;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.scorecard-drawer-detail-grid dd {
+  margin: 0;
+  color: var(--text);
+  font-size: 0.82rem;
+  font-weight: 850;
+  line-height: 1.35;
+}
+
+.scorecard-drawer em {
+  color: var(--accent);
+  font-style: normal;
+  font-weight: 900;
+}
+
+.scorecard-drawer-form,
+.drawer-edit-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 8px;
+  border: 1px solid color-mix(in srgb, var(--primary) 20%, var(--line));
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--surface-2) 76%, transparent);
+  padding: 12px;
+}
+
+.scorecard-drawer-form label,
+.drawer-edit-form label {
+  display: grid;
+  gap: 5px;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+.scorecard-drawer-form input,
+.scorecard-drawer-form textarea,
+.scorecard-drawer-form select,
+.drawer-edit-form input,
+.drawer-edit-form textarea,
+.drawer-edit-form select {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  padding: 0.62rem 0.7rem;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-transform: none;
+}
+
+.scorecard-drawer-form textarea,
+.drawer-edit-form textarea {
+  resize: vertical;
+  line-height: 1.45;
+}
+
+.review-checkbox-row {
+  display: grid;
+  gap: 8px;
+}
+
+.review-checkbox-row label {
+  grid-template-columns: 18px 1fr;
+  align-items: center;
+  text-transform: none;
+}
+
+.review-checkbox-row input {
+  width: auto;
+  padding: 0;
+}
+
+.drawer-error {
+  margin: 0;
+  color: var(--accent);
+  font-weight: 850;
+}
+
+.drawer-edit-form footer,
+.scorecard-drawer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.scorecard-drawer-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px;
+  gap: 10px;
+}
+
+.drawer-save,
+.drawer-cancel {
+  min-height: 36px;
+  border-radius: 8px;
+  font-weight: 950;
+  cursor: pointer;
+}
+
+.drawer-save {
+  border: 0;
+  background: var(--primary);
+  color: #06211d;
+}
+
+.drawer-cancel {
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--text);
+  padding: 0 0.9rem;
+}
+
+.drawer-save:disabled {
+  cursor: wait;
+  opacity: 0.62;
+}
+
+.drawer-form-error,
+.drawer-form-success {
+  margin: 0;
+  border-radius: 8px;
+  padding: 0.55rem 0.65rem;
+  font-size: 0.78rem;
+  font-weight: 900;
+}
+
+.drawer-form-error {
+  background: rgb(239 68 68 / 0.14);
+  color: #fecaca;
+}
+
+.drawer-form-success {
+  background: rgb(20 184 166 / 0.14);
+  color: #99f6e4;
+}

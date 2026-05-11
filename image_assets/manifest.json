@@ -1,0 +1,46 @@
+{
+  "package": "OutcomeLine Flagship Icons",
+  "version": "1.0",
+  "style": {
+    "viewBox": "0 0 24 24",
+    "stroke": "currentColor",
+    "strokeWidth": 1.8,
+    "linecap": "round",
+    "linejoin": "round",
+    "fill": "none"
+  },
+  "icons": [
+    {
+      "name": "production-completion",
+      "file": "production-completion.svg"
+    },
+    {
+      "name": "engineering-effectiveness",
+      "file": "engineering-effectiveness.svg"
+    },
+    {
+      "name": "manufacturing-operations",
+      "file": "manufacturing-operations.svg"
+    },
+    {
+      "name": "visibility-traceability",
+      "file": "visibility-traceability.svg"
+    },
+    {
+      "name": "inventory-spares",
+      "file": "inventory-spares.svg"
+    },
+    {
+      "name": "supply-chain",
+      "file": "supply-chain.svg"
+    },
+    {
+      "name": "customer-support",
+      "file": "customer-support.svg"
+    },
+    {
+      "name": "service-engineering",
+      "file": "service-engineering.svg"
+    }
+  ]
+}

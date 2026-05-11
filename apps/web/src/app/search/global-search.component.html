@@ -1,0 +1,813 @@
+﻿<div class="search-host">
+  <label class="search-box" [class.searching]="searchSettling()">
+    <span class="search-glyph" aria-hidden="true">
+      <svg viewBox="0 0 24 24">
+        <path d="M10.8 4a6.8 6.8 0 0 1 5.34 11.01l3.42 3.42-1.41 1.41-3.42-3.42A6.8 6.8 0 1 1 10.8 4Zm0 2a4.8 4.8 0 1 0 0 9.6 4.8 4.8 0 0 0 0-9.6Z" />
+      </svg>
+    </span>
+    <input
+      type="search"
+      autocomplete="off"
+      [disabled]="loading()"
+      [ngModel]="searchInput()"
+      (ngModelChange)="setSearchInput($event)"
+      (focus)="openPanel()"
+      (keydown)="onSearchKeydown($event)"
+      placeholder="Search Programs, Initiatives, Value Items, KPI / Metrics"
+      aria-label="Global search"
+      [attr.aria-expanded]="panelOpen()"
+      [attr.aria-activedescendant]="activeDescendantId()"
+    />
+    @if (searchInput()) {
+      <button type="button" class="search-clear" (click)="clearSearch()" aria-label="Clear search">x</button>
+    }
+  </label>
+
+  @if (panelOpen()) {
+    <section class="search-results-panel" aria-label="Search results">
+      @if (loading()) {
+        <div class="search-loading">
+          <span></span>
+          <strong>Loading portfolio index</strong>
+        </div>
+      } @else if (searchQuery().trim()) {
+        <div class="search-results-heading">
+          <span>{{ results().length }} hierarchy matches</span>
+          <strong>Grouped by OutcomeLine object</strong>
+        </div>
+        <div class="search-results-list" role="listbox">
+          @for (group of resultGroups(); track group.key) {
+            <section class="search-result-group" [attr.aria-label]="group.label">
+              <div class="result-group-heading">
+                <span>{{ group.label }}</span>
+                <small>{{ group.helper }}</small>
+              </div>
+              @for (result of group.results; track result.key) {
+                @let index = resultIndex(result);
+                <button
+                  type="button"
+                  class="search-result"
+                  role="option"
+                  [id]="resultId(index)"
+                  [class.active]="highlightedIndex() === index"
+                  [attr.aria-selected]="highlightedIndex() === index"
+                  (mouseenter)="highlightedIndex.set(index)"
+                  (click)="selectResult(result)"
+                >
+                  <span
+                    class="result-icon"
+                    [class.program]="result.type === 'program'"
+                    [class.initiative]="result.type === 'initiative'"
+                    [class.value]="result.type === 'value'"
+                    [class.metric]="result.type === 'metric'"
+                    [class.backstage]="result.type === 'backstage'"
+                  >
+                    <ng-container [ngTemplateOutlet]="iconTemplate" [ngTemplateOutletContext]="{ type: result.type }" />
+                  </span>
+                  <span class="result-copy">
+                    <span class="result-kicker">{{ result.eyebrow }}</span>
+                    <strong>{{ result.title }}</strong>
+                    <em>{{ result.hierarchyContext }}</em>
+                    <small>{{ result.businessValue }}</small>
+                    <span class="result-cues">
+                      @if (result.timingCue) {
+                        <i>{{ result.timingCue }}</i>
+                      }
+                      @if (result.kpiCue) {
+                        <i>{{ result.kpiCue }}</i>
+                      }
+                    </span>
+                    <span class="match-reason">{{ result.matchReason }}</span>
+                    <span class="result-meta">
+                      @for (item of result.meta; track $index) {
+                        <i>{{ item }}</i>
+                      }
+                    </span>
+                  </span>
+                </button>
+              }
+            </section>
+          } @empty {
+            <div class="search-empty">
+              <strong>{{ briefingEmptyState('searchNoResults').title }}</strong>
+              <p>{{ briefingEmptyStateDescription('searchNoResults') }}</p>
+              <button type="button" class="search-empty-action" (click)="clearSearch()">
+                Clear search
+              </button>
+            </div>
+          }
+        </div>
+      } @else {
+        <div class="search-suggestions">
+          <span>Search across the value story</span>
+          <button type="button" (click)="seedSearch('shortage')">shortage visibility</button>
+          <button type="button" (click)="seedSearch('completion')">completion readiness</button>
+          <button type="button" (click)="seedSearch('AOG')">AOG support</button>
+        </div>
+      }
+    </section>
+  }
+
+  @if (selectedResult(); as selected) {
+    <div class="detail-backdrop" (click)="closeDetail()"></div>
+    <aside
+      class="search-detail-drawer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="search-detail-title"
+      aria-describedby="search-detail-subtitle"
+      tabindex="-1"
+      (keydown.escape)="closeDetail()"
+    >
+      <header class="detail-header">
+        <div class="detail-title-row">
+          <span
+            class="result-icon large"
+            [class.program]="selected.type === 'program'"
+            [class.initiative]="selected.type === 'initiative'"
+            [class.value]="selected.type === 'value'"
+            [class.metric]="selected.type === 'metric'"
+            [class.backstage]="selected.type === 'backstage'"
+          >
+            <ng-container [ngTemplateOutlet]="iconTemplate" [ngTemplateOutletContext]="{ type: selected.type }" />
+          </span>
+          <div>
+            <p class="eyebrow">Search detail</p>
+            <h2 id="search-detail-title">{{ selected.title }}</h2>
+            <span id="search-detail-subtitle">{{ selected.subtitle }}</span>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="drawer-close"
+          (click)="closeDetail()"
+          aria-label="Close search result detail"
+        >
+          Close
+        </button>
+      </header>
+
+      @if (saveMessage()) {
+        <p class="save-message">{{ saveMessage() }}</p>
+      }
+      @if (saveError()) {
+        <p class="save-error">{{ saveError() }}</p>
+      }
+
+      @if (selectedReviewContext(); as context) {
+        <section class="result-read-panel" aria-label="Search result review context">
+          <div class="read-panel-head">
+            <p class="eyebrow">Review context</p>
+            <h3>{{ context.valueStatement }}</h3>
+            <span>{{ selected.matchReason }}</span>
+          </div>
+
+          <div class="read-context-grid">
+            <div>
+              <span>What it is</span>
+              <strong>{{ context.entityLabel }}</strong>
+            </div>
+            <div>
+              <span>Where it sits</span>
+              <strong>{{ context.hierarchyLabel }}</strong>
+            </div>
+            <div>
+              <span>Timing</span>
+              <strong>{{ context.timingLabel }}</strong>
+            </div>
+          </div>
+
+          <div
+            class="readiness-callout"
+            [class.ready]="context.readinessTone === 'ready'"
+            [class.forecast]="context.readinessTone === 'forecast'"
+            [class.evidence]="context.readinessTone === 'evidence'"
+            [class.attention]="context.readinessTone === 'attention'"
+          >
+            <div>
+              <span>Briefing support</span>
+              <strong>{{ context.readinessLabel }}</strong>
+            </div>
+            <p>{{ context.evidenceLabel }}</p>
+          </div>
+
+          <div class="next-step-card">
+            <span>Next review step</span>
+            <p>{{ context.nextStep }}</p>
+          </div>
+
+          <div class="read-stat-strip">
+            @for (stat of context.stats; track $index) {
+              <span>{{ stat }}</span>
+            }
+          </div>
+
+          <div class="review-action-row">
+            <button type="button" class="primary-action" (click)="openPrimaryRoute()">
+              {{ context.primaryActionLabel }}
+            </button>
+            @if (selected.type !== 'metric') {
+              <button type="button" class="secondary-action" (click)="openTimelineFocus(selected)">
+                Open on Timeline
+              </button>
+            }
+            @if (selected.type === 'initiative' || selected.type === 'value' || selected.type === 'backstage') {
+              <button type="button" class="secondary-action" (click)="openProgramDetail(selected)">
+                Open Program
+              </button>
+            }
+            @if (selected.type === 'value' || selected.type === 'backstage') {
+              <button type="button" class="secondary-action" (click)="openInitiativeCatalog(selected)">
+                Open Initiative
+              </button>
+            }
+            @if (canEditSelected()) {
+              @if (!editMode()) {
+                <button type="button" class="subtle-action" (click)="showEditDetails()">Contributor detail</button>
+              } @else {
+                <button type="button" class="subtle-action" (click)="hideEditDetails()">Hide contributor fields</button>
+              }
+            }
+          </div>
+        </section>
+      }
+
+      @if (editMode()) {
+      @if (selectedProgram(); as program) {
+        <form class="detail-form" (ngSubmit)="saveProgram(program)">
+          <section class="detail-section">
+            <div class="section-title"><span>01</span><strong>Program overview</strong></div>
+            <label>
+              Program name
+              <input name="programName" [(ngModel)]="programForm.name" />
+            </label>
+            <label>
+              Executive description
+              <textarea name="programDescription" rows="3" [(ngModel)]="programForm.description"></textarea>
+            </label>
+            <div class="form-grid">
+              <label>
+                Business area
+                <select name="programArea" [(ngModel)]="programForm.businessAreaId">
+                  @for (area of businessAreas(); track area.id) {
+                    <option [value]="area.id">{{ area.name }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                Sponsor
+                <input name="programSponsor" [(ngModel)]="programForm.sponsorName" />
+              </label>
+              <label>
+                Start
+                <input type="date" name="programStart" [(ngModel)]="programForm.startDate" />
+              </label>
+              <label>
+                End
+                <input type="date" name="programEnd" [(ngModel)]="programForm.endDate" />
+              </label>
+            </div>
+            <div class="metric-strip">
+              <span><strong>{{ program.valueItemCount }}</strong> value items</span>
+              <span><strong>{{ formatNeedleMoverScore(program.averageImpactScore) }}</strong> avg index</span>
+              <span><strong>{{ programInitiatives(program.id).length }}</strong> initiatives</span>
+            </div>
+          </section>
+
+          <section class="detail-section relationship-section">
+            <div class="section-title"><span>02</span><strong>Relationships</strong></div>
+            <div class="relationship-add-row">
+              <label>
+                Add existing initiative to this program
+                <select name="programInitiativeToAdd" [(ngModel)]="programInitiativeToAdd">
+                  <option value="">Choose initiative</option>
+                  @for (initiative of initiativesOutsideProgram(program.id); track initiative.id) {
+                    <option [value]="initiative.id">{{ initiative.title }}</option>
+                  }
+                </select>
+              </label>
+              <button type="button" class="secondary-action" (click)="attachInitiativeToProgram(program)">Add relation</button>
+            </div>
+            <div class="relationship-list">
+              @for (initiative of programInitiatives(program.id); track initiative.id) {
+                <button type="button" (click)="openInitiativeFromRelation(initiative)">
+                  <span>Initiative</span>
+                  <strong>{{ initiative.title }}</strong>
+                  <em>{{ initiative.valueItemCount }} value items</em>
+                </button>
+              } @empty {
+                <p class="muted-copy">No initiatives are currently assigned to this program.</p>
+              }
+            </div>
+          </section>
+
+          <footer class="detail-actions">
+            <button type="button" class="secondary-action" (click)="closeDetail()">Cancel</button>
+            <button type="submit" class="primary-action" [disabled]="saving()">{{ saving() ? 'Saving' : 'Save program' }}</button>
+          </footer>
+        </form>
+      }
+
+      @if (selectedInitiative(); as initiative) {
+        <form class="detail-form" (ngSubmit)="saveInitiative(initiative)">
+          <section class="detail-section">
+            <div class="section-title"><span>01</span><strong>Initiative overview</strong></div>
+            <label>
+              Initiative title
+              <input name="initiativeTitle" [(ngModel)]="initiativeForm.title" />
+            </label>
+            <label>
+              Description
+              <textarea name="initiativeDescription" rows="3" [(ngModel)]="initiativeForm.description"></textarea>
+            </label>
+            <div class="form-grid">
+              <label>
+                Short label
+                <input name="initiativeShortTitle" [(ngModel)]="initiativeForm.shortTitle" />
+              </label>
+              <label>
+                Status
+                <select name="initiativeStatus" [(ngModel)]="initiativeForm.status">
+                  <option value="planned">Planned</option>
+                  <option value="in_progress">In progress</option>
+                  <option value="completed">Completed</option>
+                  <option value="on_hold">On hold</option>
+                  <option value="cancelled">Cancelled</option>
+                </select>
+              </label>
+              <label>
+                Type
+                <select name="initiativeType" [(ngModel)]="initiativeForm.initiativeType">
+                  <option value="project">Project</option>
+                  <option value="enhancement">Enhancement</option>
+                  <option value="run_business">Run business</option>
+                  <option value="transformation">Transformation</option>
+                  <option value="pilot">Pilot</option>
+                </select>
+              </label>
+              <label>
+                Business area
+                <select name="initiativeArea" [(ngModel)]="initiativeForm.businessAreaId">
+                  @for (area of businessAreas(); track area.id) {
+                    <option [value]="area.id">{{ area.name }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                Start
+                <input type="date" name="initiativeStart" [(ngModel)]="initiativeForm.startDate" />
+              </label>
+              <label>
+                End
+                <input type="date" name="initiativeEnd" [(ngModel)]="initiativeForm.endDate" />
+              </label>
+            </div>
+            <label>
+              Beneficiary summary
+              <textarea name="initiativeBeneficiary" rows="2" [(ngModel)]="initiativeForm.beneficiarySummary"></textarea>
+            </label>
+          </section>
+
+          <section class="detail-section relationship-section">
+            <div class="section-title"><span>02</span><strong>Relationships</strong></div>
+            <div class="hierarchy-rail">
+              <h3>Hierarchy map</h3>
+              <div class="hierarchy-trail">
+                <span class="tag-chip">Program: {{ programName(initiativeForm.programId) }}</span>
+                @for (ancestor of hierarchyTrail(initiative); track ancestor.id) {
+                  <button type="button" class="tag-chip hierarchy-link" (click)="openInitiativeFromRelation(ancestor)">
+                    {{ ancestor.shortTitle || ancestor.title }}
+                  </button>
+                }
+                <span class="tag-chip current">{{ initiative.shortTitle || initiative.title }}</span>
+              </div>
+              <p class="muted-copy">
+                Child phases will render directly below this initiative on the timeline so dependencies and multi-phase work stay visually grouped.
+              </p>
+            </div>
+            <div class="form-grid">
+              <label>
+                Parent program
+                <select name="initiativeProgram" [(ngModel)]="initiativeForm.programId">
+                  @for (program of programs(); track program.id) {
+                    <option [value]="program.id">{{ program.name }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                Parent initiative
+                <select name="initiativeParent" [(ngModel)]="initiativeForm.parentInitiativeId">
+                  <option value="">No parent initiative</option>
+                  @for (candidate of parentInitiativeOptions(initiative, initiativeForm.programId); track candidate.id) {
+                    <option [value]="candidate.id">{{ candidate.title }}</option>
+                  }
+                </select>
+                @if (initiative.parentInitiativeId) {
+                  <small class="field-hint">
+                    Remove the current parent relationship before attaching this initiative to a different parent.
+                  </small>
+                }
+              </label>
+              <label>
+                Sponsor
+                <input name="initiativeSponsor" [(ngModel)]="initiativeForm.sponsorName" />
+              </label>
+              <div class="relationship-summary">
+                <span>Program</span>
+                <strong>{{ programName(initiativeForm.programId) }}</strong>
+              </div>
+            </div>
+            <div class="relationship-overview">
+              @if (initiative.parentInitiativeId && initiativeForId(initiative.parentInitiativeId); as parent) {
+                <button type="button" class="relation-card hierarchy-card" (click)="openInitiativeFromRelation(parent)">
+                  <span>Current parent</span>
+                  <strong>{{ parent.title }}</strong>
+                  <em>{{ parent.valueItemCount }} value items | {{ childInitiatives(parent.id).length }} child phases</em>
+                </button>
+                <button type="button" class="inline-action inline-danger" (click)="confirmRemoveParentRelation(initiative)">
+                  Remove parent link
+                </button>
+              } @else {
+                <div class="relationship-summary emphasis">
+                  <span>Hierarchy role</span>
+                  <strong>Top-level initiative</strong>
+                  <em>This initiative can own one or many child phases.</em>
+                </div>
+              }
+            </div>
+            <div class="relationship-columns">
+              <div>
+                <div class="relationship-section-head">
+                  <h3>Child initiatives</h3>
+                  <button type="button" class="secondary-action compact-action" (click)="openChildCreateModal(initiative)">
+                    New child initiative
+                  </button>
+                </div>
+                <div class="relationship-add-row">
+                  <label>
+                    Link existing child
+                    <select name="childInitiativeToAdd" [(ngModel)]="childInitiativeToAdd">
+                      <option value="">Choose initiative</option>
+                      @for (candidate of eligibleChildInitiatives(initiative); track candidate.id) {
+                        <option [value]="candidate.id">{{ candidate.title }}</option>
+                      }
+                    </select>
+                  </label>
+                  <button type="button" class="secondary-action" [disabled]="saving()" (click)="addChildInitiativeRelation(initiative)">
+                    Add child
+                  </button>
+                </div>
+                @if (blockedChildCandidates(initiative).length) {
+                  <div class="relationship-warning">
+                    <strong>Already attached elsewhere</strong>
+                    <p>These initiatives already belong to another parent and must be unlinked before they can be nested here.</p>
+                    <div class="chip-row">
+                      @for (candidate of blockedChildCandidates(initiative); track candidate.initiative.id) {
+                        <button type="button" class="tag-chip hierarchy-link" (click)="openInitiativeFromRelation(candidate.initiative)">
+                          {{ candidate.initiative.title }} - {{ candidate.parent?.title ?? 'Linked elsewhere' }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+                <div class="hierarchy-list">
+                  @for (row of childHierarchyRows(initiative.id); track row.initiative.id) {
+                    <div class="hierarchy-item" [style.--depth]="row.depth">
+                      <button type="button" class="relation-card hierarchy-card nested" (click)="openInitiativeFromRelation(row.initiative)">
+                        <span>{{ row.depth === 1 ? 'Child initiative' : 'Nested phase' }}</span>
+                        <strong>{{ row.initiative.title }}</strong>
+                        <em>
+                          @if (row.childCount) {
+                            {{ row.childCount }} downstream phase{{ row.childCount === 1 ? '' : 's' }}
+                          } @else {
+                            Leaf initiative
+                          }
+                        </em>
+                      </button>
+                      <div class="hierarchy-item-actions">
+                        <button type="button" class="inline-action" (click)="openInitiativeFromRelation(row.initiative)">Open</button>
+                        @if (row.depth === 1) {
+                          <button type="button" class="inline-action inline-danger" (click)="confirmRemoveChildRelation(initiative, row.initiative)">
+                            Remove link
+                          </button>
+                        }
+                      </div>
+                    </div>
+                  } @empty {
+                    <p class="muted-copy">No child initiatives yet. Add an existing initiative or create a new child phase from this panel.</p>
+                  }
+                </div>
+              </div>
+              <div>
+                <h3>Value items</h3>
+                @for (item of valueItemsForInitiative(initiative.id); track item.id) {
+                  <button type="button" class="relation-pill" (click)="openValueFromRelation(item)">{{ item.title }}</button>
+                } @empty {
+                  <p class="muted-copy">No value items yet.</p>
+                }
+              </div>
+            </div>
+          </section>
+
+          <footer class="detail-actions">
+            <button type="button" class="secondary-action" (click)="closeDetail()">Cancel</button>
+            <button type="submit" class="primary-action" [disabled]="saving()">{{ saving() ? 'Saving' : 'Save initiative' }}</button>
+          </footer>
+        </form>
+      }
+
+      @if (selectedValue(); as value) {
+        <form class="detail-form" (ngSubmit)="saveValue(value)">
+          <section class="detail-section">
+            <div class="section-title"><span>01</span><strong>Value item overview</strong></div>
+            <label>
+              Business value title
+              <input name="valueTitle" [(ngModel)]="valueForm.title" />
+            </label>
+            <label>
+              Outcome statement
+              <textarea name="valueOutcome" rows="4" [(ngModel)]="valueForm.outcomeStatement"></textarea>
+            </label>
+            <label>
+              Technical source language
+              <textarea name="valueTechnical" rows="2" [(ngModel)]="valueForm.technicalInputSummary"></textarea>
+            </label>
+            <div class="form-grid">
+              <label>
+                Value date
+                <input type="date" name="valueStart" [(ngModel)]="valueForm.startDate" />
+              </label>
+              <label>
+                End date
+                <input type="date" name="valueEnd" [(ngModel)]="valueForm.endDate" />
+              </label>
+              <label>
+                Impact Index
+                <input type="number" min="0" max="10" step="0.1" name="valueImpact" [ngModel]="valueForm.impactScore" (ngModelChange)="setValueImpact($event)" />
+              </label>
+              <label>
+                Confidence
+                <select name="valueConfidence" [(ngModel)]="valueForm.confidenceLevel">
+                  <option value="low">Low</option>
+                  <option value="medium">Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </label>
+              <label>
+                Quantification
+                <select name="valueQuantification" [(ngModel)]="valueForm.quantificationType">
+                  <option value="qualitative">Qualitative</option>
+                  <option value="directional">Directional</option>
+                  <option value="estimated_numeric">Estimated numeric</option>
+                  <option value="measured_numeric">Measured numeric</option>
+                </select>
+              </label>
+              <label>
+                Beneficiary
+                <select name="valueBeneficiary" [(ngModel)]="valueForm.beneficiaryType">
+                  <option value="internal_operations">Internal operations</option>
+                  <option value="manufacturing">Manufacturing</option>
+                  <option value="supply_chain">Supply chain</option>
+                  <option value="field_service">Field service</option>
+                  <option value="customer_support">Customer support</option>
+                  <option value="customer_operator">Customer operator</option>
+                  <option value="enterprise_leadership">Enterprise leadership</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <section class="detail-section relationship-section">
+            <div class="section-title"><span>02</span><strong>Relationships and taxonomy</strong></div>
+            <div class="form-grid">
+              <label>
+                Linked initiative
+                <select name="valueInitiative" [(ngModel)]="valueForm.initiativeId">
+                  @for (initiative of initiatives(); track initiative.id) {
+                    <option [value]="initiative.id">{{ initiative.title }}</option>
+                  }
+                </select>
+              </label>
+              <div class="relationship-summary">
+                <span>Parent program</span>
+                <strong>{{ programName(programIdForInitiative(valueForm.initiativeId)) }}</strong>
+              </div>
+              <label>
+                Category
+                <select name="valueCategory" [ngModel]="valueForm.valueCategoryId" (ngModelChange)="setValueCategory($event)">
+                  @for (category of categories(); track category.id) {
+                    <option [value]="category.id">{{ category.categoryName }}</option>
+                  }
+                </select>
+              </label>
+              <label>
+                Subtype
+                <select name="valueSubtype" [(ngModel)]="valueForm.valueSubTypeId">
+                  <option value="">No subtype</option>
+                  @for (subType of subTypesForCategory(valueForm.valueCategoryId); track subType.id) {
+                    <option [value]="subType.id">{{ subType.subtypeName }}</option>
+                  }
+                </select>
+              </label>
+            </div>
+
+            <div class="kpi-editor">
+              <label>
+                Add KPI relationship
+                <select name="selectedKpiId" [(ngModel)]="selectedKpiId">
+                  <option value="">Choose KPI</option>
+                  @for (kpi of availableKpisForValue(); track kpi.id) {
+                    <option [value]="kpi.id">{{ kpi.kpiName }}</option>
+                  }
+                </select>
+              </label>
+              <button type="button" class="secondary-action" (click)="addKpiToValue()">Add KPI</button>
+            </div>
+            <div class="chip-row">
+              @for (kpiId of valueForm.kpiIds; track kpiId) {
+                <button type="button" class="tag-chip" (click)="removeKpiFromValue(kpiId)">{{ kpiName(kpiId) }} x</button>
+              } @empty {
+                <span class="tag-chip">No KPI relationships</span>
+              }
+            </div>
+
+            <div class="relationship-columns">
+              <div>
+                <h3>Same initiative value items</h3>
+                @for (item of siblingValueItems(value.id, valueForm.initiativeId); track item.id) {
+                  <button type="button" class="relation-pill" (click)="openValueFromRelation(item)">{{ item.title }}</button>
+                } @empty {
+                  <p class="muted-copy">No sibling value items.</p>
+                }
+              </div>
+              <div>
+                <h3>Initiative context</h3>
+                @if (initiativeForId(valueForm.initiativeId); as linkedInitiative) {
+                  <button type="button" class="relation-card" (click)="openInitiativeFromRelation(linkedInitiative)">
+                    <span>{{ linkedInitiative.status }}</span>
+                    <strong>{{ linkedInitiative.title }}</strong>
+                    <em>{{ programName(linkedInitiative.programId) }}</em>
+                  </button>
+                }
+              </div>
+            </div>
+          </section>
+
+          <section class="detail-section">
+            <div class="section-title"><span>03</span><strong>Evidence and notes</strong></div>
+            <label>
+              Evidence summary
+              <textarea name="valueEvidence" rows="3" [(ngModel)]="valueForm.evidenceSummary"></textarea>
+            </label>
+            <label>
+              Notes
+              <textarea name="valueNotes" rows="3" [(ngModel)]="valueForm.notes"></textarea>
+            </label>
+          </section>
+
+          <footer class="detail-actions">
+            <button type="button" class="secondary-action" (click)="closeDetail()">Cancel</button>
+            <button type="submit" class="primary-action" [disabled]="saving()">{{ saving() ? 'Saving' : 'Save value item' }}</button>
+          </footer>
+        </form>
+      }
+      } @else {
+        @if (canEditSelected()) {
+          <section class="edit-secondary-panel" aria-label="Contributor detail actions">
+            <div>
+              <span>Contributor detail is available when needed</span>
+              <p>Search opens in review context first so live discussions keep their place in the value story.</p>
+            </div>
+            <button type="button" class="secondary-action" (click)="showEditDetails()">Open contributor fields</button>
+          </section>
+        }
+      }
+    </aside>
+  }
+
+  @if (childCreateOpen() && selectedInitiative(); as parentInitiative) {
+    <div class="dialog-backdrop" (click)="closeChildCreateModal()"></div>
+    <section class="dialog-window" aria-label="Create child initiative" (click)="$event.stopPropagation()">
+      <header class="dialog-header">
+        <div>
+          <p class="eyebrow">Create child initiative</p>
+          <h3>{{ parentInitiative.title }}</h3>
+          <span>Most fields are inherited from the current initiative so you can focus on naming the next phase.</span>
+        </div>
+        <button type="button" class="drawer-close" (click)="closeChildCreateModal()">Close</button>
+      </header>
+      @if (childCreateError()) {
+        <p class="save-error inline-message">{{ childCreateError() }}</p>
+      }
+      <form class="detail-form dialog-form" (ngSubmit)="createChildInitiative(parentInitiative)">
+        <section class="detail-section">
+          <div class="section-title"><span>01</span><strong>Child phase setup</strong></div>
+          <label>
+            Child initiative name
+            <input name="childTitle" [(ngModel)]="childCreateForm.title" placeholder="Phase name" />
+          </label>
+          <label>
+            Scope or description
+            <textarea name="childDescription" rows="3" [(ngModel)]="childCreateForm.description" placeholder="Describe what this child phase delivers."></textarea>
+          </label>
+          <div class="form-grid">
+            <label>
+              Short label
+              <input name="childShortTitle" [(ngModel)]="childCreateForm.shortTitle" />
+            </label>
+            <label>
+              Status
+              <select name="childStatus" [(ngModel)]="childCreateForm.status">
+                <option value="planned">Planned</option>
+                <option value="in_progress">In progress</option>
+                <option value="completed">Completed</option>
+                <option value="on_hold">On hold</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </label>
+            <label>
+              Type
+              <select name="childType" [(ngModel)]="childCreateForm.initiativeType">
+                <option value="project">Project</option>
+                <option value="enhancement">Enhancement</option>
+                <option value="run_business">Run business</option>
+                <option value="transformation">Transformation</option>
+                <option value="pilot">Pilot</option>
+              </select>
+            </label>
+            <label>
+              Business area
+              <select name="childArea" [(ngModel)]="childCreateForm.businessAreaId">
+                @for (area of businessAreas(); track area.id) {
+                  <option [value]="area.id">{{ area.name }}</option>
+                }
+              </select>
+            </label>
+            <label>
+              Start
+              <input type="date" name="childStart" [(ngModel)]="childCreateForm.startDate" />
+            </label>
+            <label>
+              End
+              <input type="date" name="childEnd" [(ngModel)]="childCreateForm.endDate" />
+            </label>
+          </div>
+          <label>
+            Beneficiary summary
+            <textarea name="childBeneficiary" rows="2" [(ngModel)]="childCreateForm.beneficiarySummary"></textarea>
+          </label>
+          <label>
+            Sponsor
+            <input name="childSponsor" [(ngModel)]="childCreateForm.sponsorName" />
+          </label>
+        </section>
+
+        <footer class="detail-actions dialog-actions">
+          <button type="button" class="secondary-action" (click)="closeChildCreateModal()">Cancel</button>
+          <button type="submit" class="primary-action" [disabled]="childCreateSaving()">
+            {{ childCreateSaving() ? 'Creating' : 'Create child initiative' }}
+          </button>
+        </footer>
+      </form>
+    </section>
+  }
+
+  @if (confirmationState(); as confirmation) {
+    <div class="dialog-backdrop confirm-backdrop" (click)="closeConfirmation()"></div>
+    <section class="dialog-window confirm-window" aria-label="Confirm relationship change" (click)="$event.stopPropagation()">
+      <header class="dialog-header">
+        <div>
+          <p class="eyebrow">Confirm change</p>
+          <h3>{{ confirmation.title }}</h3>
+          <span>{{ confirmation.message }}</span>
+        </div>
+      </header>
+      <footer class="detail-actions dialog-actions">
+        <button type="button" class="secondary-action" (click)="closeConfirmation()">Cancel</button>
+        <button type="button" class="primary-action danger-action" (click)="confirmAction()">
+          {{ confirmation.confirmLabel }}
+        </button>
+      </footer>
+    </section>
+  }
+</div>
+
+<ng-template #iconTemplate let-type="type">
+  @switch (type) {
+    @case ('program') {
+      <svg viewBox="0 0 24 24"><path d="M4 5h7v5H4V5Zm9 0h7v5h-7V5ZM4 14h7v5H4v-5Zm9 0h7v5h-7v-5Z" /></svg>
+    }
+    @case ('initiative') {
+      <svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5V4Zm2 2v12h10V8h-3V6H7Zm2 5h6v2H9v-2Zm0 4h5v2H9v-2Z" /></svg>
+    }
+    @case ('value') {
+      <svg viewBox="0 0 24 24"><path d="M12 3 3 9l9 12 9-12-9-6Zm0 3.1L16.8 9H7.2L12 6.1ZM8 11h8l-4 5.4L8 11Z" /></svg>
+    }
+    @case ('metric') {
+      <svg viewBox="0 0 24 24"><path d="M5 19h14v2H3V3h2v16Zm2-2V9h3v8H7Zm5 0V5h3v12h-3Zm5 0v-6h3v6h-3Z" /></svg>
+    }
+    @case ('backstage') {
+      <svg viewBox="0 0 24 24"><path d="M12 3 4 7v6c0 4.4 3.1 7.6 8 8 4.9-.4 8-3.6 8-8V7l-8-4Zm0 2.2L18 8v5c0 3.2-2.1 5.5-6 5.9-3.9-.4-6-2.7-6-5.9V8l6-2.8Zm-1 3.8h2v5h-2V9Zm0 6h2v2h-2v-2Z" /></svg>
+    }
+  }
+</ng-template>
